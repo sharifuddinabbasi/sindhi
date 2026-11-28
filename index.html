@@ -1564,8 +1564,13 @@
             color: #111111;
             margin: 2px 0 4px;
         }
+        /* Posts stop (snap) with their top just under the category bar when the feed is scrolled */
+        html:has(#feed-section:not(.hidden)) { scroll-snap-type: y mandatory; }
+        #posts-container [id^="post-card-"] { scroll-snap-align: start; scroll-snap-stop: normal; scroll-margin-top: var(--swb-snap-top, 170px); }
         .post-content .pl-gap { height: 1.6em; }
         .post-content .pl-rtl { text-align: right; }
+        .post-content .pl { direction: ltr; text-align: left; unicode-bidi: plaintext; }
+        .post-time { unicode-bidi: plaintext; text-align: start; }
 
         .post-content {
             font-size: 15px;
@@ -4547,7 +4552,42 @@
             }
         };
 
+        function updateSnapTop() {
+            const row = document.querySelector('.post-category-row');
+            const h = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--swb-header-h')) || 96;
+            document.documentElement.style.setProperty('--swb-snap-top', Math.round(h + (row ? row.offsetHeight : 0) + 2) + 'px');
+        }
+        window.addEventListener('resize', updateSnapTop);
+        window.addEventListener('orientationchange', updateSnapTop);
+        setInterval(updateSnapTop, 1500);
+        updateSnapTop();
+        function feedRefY() { const r = document.querySelector('.post-category-row'); return r ? r.getBoundingClientRect().bottom : 170; }
+        function feedScroller(el) {
+            for (let p = el && el.parentElement; p && p !== document.body; p = p.parentElement) {
+                const o = getComputedStyle(p).overflowY;
+                if ((o === 'auto' || o === 'scroll') && p.scrollHeight > p.clientHeight) return p;
+            }
+            return null;
+        }
+        function captureFeedAnchor() {
+            const refY = feedRefY();
+            const cards = document.querySelectorAll('#posts-container [id^="post-card-"]');
+            for (const c of cards) {
+                const r = c.getBoundingClientRect();
+                if (r.bottom > refY + 1) return { id: c.id, offset: r.top - refY };
+            }
+            return null;
+        }
+        function restoreFeedAnchor(a) {
+            if (!a) return;
+            const el = document.getElementById(a.id); if (!el) return;
+            const d = el.getBoundingClientRect().top - feedRefY() - a.offset;
+            if (Math.abs(d) < 1) return;
+            const sc = feedScroller(el);
+            if (sc) sc.scrollTop += d; else window.scrollBy(0, d);
+        }
         window.setLanguage = function(lang) {
+            const _feedAnchor = captureFeedAnchor();
             currentLang = lang;
             localStorage.setItem('sb_lang', lang);
             const t = translations[lang];
@@ -4618,6 +4658,9 @@
                 renderRequestsPopup();
                 renderNotificationsPopup();
                 renderPostsList(latestDocs);
+                restoreFeedAnchor(_feedAnchor);
+                requestAnimationFrame(() => restoreFeedAnchor(_feedAnchor));
+                setTimeout(() => restoreFeedAnchor(_feedAnchor), 300);
             }
         };
 
