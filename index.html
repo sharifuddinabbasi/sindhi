@@ -1565,7 +1565,8 @@
             margin: 2px 0 4px;
         }
         /* Posts stop (snap) with their top just under the category bar when the feed is scrolled */
-        html:has(#feed-section:not(.hidden)) { scroll-snap-type: y mandatory; }
+        html:has(#feed-section:not(.hidden)) { scroll-snap-type: y proximity; }
+        #feed-section .card:has(#post-text) { scroll-snap-align: start; scroll-margin-top: var(--swb-snap-top, 170px); }
         #posts-container [id^="post-card-"] { scroll-snap-align: start; scroll-snap-stop: normal; scroll-margin-top: var(--swb-snap-top, 170px); }
         .post-content .pl-gap { height: 1.6em; }
         .post-content .pl-rtl { text-align: right; }
