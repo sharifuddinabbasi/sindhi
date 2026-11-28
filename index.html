@@ -2216,9 +2216,9 @@
             where,
             getDocs,
             doc, 
-            setDoc,
+            setDoc as _setDoc,
             getDoc,
-            updateDoc, 
+            updateDoc as _updateDoc, 
             deleteDoc, 
             deleteField,
             arrayUnion, 
@@ -6655,9 +6655,56 @@
             });
         }
 
+        // Every write to a user profile is stamped with updatedAtMs, so other phones can fetch only what changed
+        const _isUserRef = (r) => !!(r && r.parent && r.parent.id === 'users' && r.firestore === db);
+        function updateDoc(ref, ...args) {
+            if (_isUserRef(ref) && args.length === 1 && args[0] && typeof args[0] === 'object' && !Array.isArray(args[0])) args = [{ ...args[0], updatedAtMs: Date.now() }];
+            return _updateDoc(ref, ...args);
+        }
+        function setDoc(ref, data, opts) {
+            if (_isUserRef(ref) && data && typeof data === 'object') data = { ...data, updatedAtMs: Date.now() };
+            return opts === undefined ? _setDoc(ref, data) : _setDoc(ref, data, opts);
+        }
+
+        // Users are synced in small steps instead of streaming the whole collection:
+        // 1) show the phone's saved copy at once  2) fetch only profiles changed since the last sync  3) full refresh once a week
+        const USERS_SYNC_KEY = 'swb_users_sync', USERS_FULL_KEY = 'swb_users_full';
+        let usersSyncBusy = false, usersLastRun = 0;
+        async function syncUsers(forceFull) {
+            if (usersSyncBusy || !currentUserObj) return;
+            usersSyncBusy = true; usersLastRun = Date.now();
+            try {
+                const colRef = collection(db, 'users');
+                const last = Number(localStorage.getItem(USERS_SYNC_KEY) || 0);
+                const lastFull = Number(localStorage.getItem(USERS_FULL_KEY) || 0);
+                const startedAt = Date.now();
+                let cached = null;
+                try { cached = await getDocsFromCache(colRef); } catch (e) {}
+                if (!allUsersList.length && cached && cached.size > 0) onUsersSnapshot({ metadata: { fromCache: true }, forEach: (fn) => cached.docs.forEach(fn) });
+                const full = forceFull || !last || !cached || cached.size === 0 || (startedAt - lastFull) > 7 * 86400000;
+                const snap = full ? await getDocs(colRef) : await getDocs(query(colRef, where('updatedAtMs', '>', last - 300000)));
+                if (snap.metadata.fromCache) return;          // offline: keep what we have, try again later
+                localStorage.setItem(USERS_SYNC_KEY, String(startedAt));
+                if (full) localStorage.setItem(USERS_FULL_KEY, String(startedAt));
+                if (!full && snap.size === 0 && allUsersList.length) { usersFromServer = true; return; }
+                const all = full ? snap : await getDocsFromCache(colRef);
+                usersFromServer = true;
+                onUsersSnapshot({ metadata: { fromCache: false }, forEach: (fn) => all.docs.forEach(fn) });
+            } catch (e) { console.log('users sync:', e); }
+            finally { usersSyncBusy = false; }
+        }
+
         function listenToAllUsers() {
             usersFromServer = false;
-            unsubscribeUsers = onSnapshot(collection(db, "users"), (snapshot) => {
+            syncUsers();
+            const poll = setInterval(() => { if (!document.hidden) syncUsers(); }, 180000);
+            const onVis = () => { if (!document.hidden && Date.now() - usersLastRun > 60000) syncUsers(); };
+            document.addEventListener('visibilitychange', onVis);
+            unsubscribeUsers = () => { clearInterval(poll); document.removeEventListener('visibilitychange', onVis); usersSyncBusy = false; };
+        }
+
+        function onUsersSnapshot(snapshot) {
+            {
                 usersFromServer = !snapshot.metadata.fromCache;
                 allUsersList = [];
                 const syncedAnns = [];
@@ -6693,7 +6740,7 @@
                 renderRequestsPopup();
                 renderFindPopup();
                 renderPostsList(latestDocs);
-            });
+            }
         }
 
         function listenToNotifications() {
@@ -9726,8 +9773,6 @@
                             ${post.text ? `<div class="post-content">${postTextHTML(post.text)}</div>${youtubePreviewHTML(post.text)}` : ''}
                             ${post.image ? `<img src="${escapeHTML(post.image)}" class="post-image" alt="Post Image" loading="lazy">` : ''}
                             <div class="post-stats">
-                                <span>❤️ ${likes.length} Likes</span>
-                                <span>💔 ${unlikes.length} Unlikes</span>
                                 <span>${comments.length} Comments</span>
                             </div>
                             <div class="comments-section">${commentsHTML}</div>
@@ -10058,14 +10103,6 @@
                                     </div>
                                 </div>
                             ` : ''}
-                            <div class="comment-reactions">
-                                <button class="comment-react-btn ${isCommentLiked ? 'active-like' : ''}" title="${t.likeTitle}" onclick="handleCommentLike('${postId}', ${idx})">
-                                    ❤️ <span>${cLikes.length}</span>
-                                </button>
-                                <button class="comment-react-btn ${isCommentUnliked ? 'active-unlike' : ''}" title="${t.unlikeTitle}" onclick="handleCommentUnlike('${postId}', ${idx})">
-                                    💔 <span>${cUnlikes.length}</span>
-                                </button>
-                            </div>
                         </div>
                     `;
                 });
@@ -10138,20 +10175,10 @@
                             ${post.image ? `<img src="${post.image}" class="post-image" alt="Post Image" loading="lazy" draggable="false" oncontextmenu="return false;">` : ''}
 
                             <div class="post-stats">
-                                <span>❤️ ${likes.length} ${t.likesCount}</span>
-                                <span>💔 ${unlikes.length} ${t.unlikesCount}</span>
                                 <span>${comments.length} ${t.commentsCount}</span>
                             </div>
 
                             <div class="post-actions">
-                                ${canInteractWithPost(post) ? `
-                                    <button class="action-btn ${isLiked ? 'active-like' : ''}" title="${t.likeTitle}" onclick="handleLike('${postId}', ${isLiked})">
-                                        ❤️
-                                    </button>
-                                    <button class="action-btn ${isUnliked ? 'active-unlike' : ''}" title="${t.unlikeTitle}" onclick="handleUnlike('${postId}', ${isUnliked})">
-                                        💔
-                                    </button>
-                                ` : ''}
                                 <button class="action-btn" title="${t.reshareTitle}" onclick="openReshareModal('${postId}')">
                                     🔁
                                 </button>
@@ -10460,8 +10487,6 @@ ${shareUrl}`,
                     ${textHTML}
                     ${imgHTML}
                     <div class="post-stats">
-                        <span>❤️ ${likesCount} ${t.likesCount}</span>
-                        <span>💔 ${unlikesCount} ${t.unlikesCount}</span>
                         <span>${commentsArr.length} ${t.commentsCount}</span>
                     </div>
                     <div class="comments-section" style="margin-top:10px;">
