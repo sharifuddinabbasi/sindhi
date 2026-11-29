@@ -9114,10 +9114,23 @@
 
         window.sendOrCancelRequest = async function(targetUid, alreadySent) {
             const targetRef = doc(db, "users", targetUid);
-            if (alreadySent) {
-                await updateDoc(targetRef, { friendRequests: arrayRemove(currentUserObj.uid) });
-            } else {
-                await updateDoc(targetRef, { friendRequests: arrayUnion(currentUserObj.uid) });
+            try {
+                if (alreadySent) {
+                    await updateDoc(targetRef, { friendRequests: arrayRemove(currentUserObj.uid) });
+                } else {
+                    await updateDoc(targetRef, { friendRequests: arrayUnion(currentUserObj.uid) });
+                }
+                // Show the new button state at once (the users list is not live)
+                const tu = allUsersList.find(u => u.uid === targetUid);
+                if (tu) {
+                    const arr = Array.isArray(tu.friendRequests) ? tu.friendRequests.filter(id => id !== currentUserObj.uid) : [];
+                    if (!alreadySent) arr.push(currentUserObj.uid);
+                    tu.friendRequests = arr;
+                    try { renderFindPopup(); } catch (e) {}
+                }
+            } catch (err) {
+                console.error("Friend request failed:", err);
+                try { waToast("Request failed: " + ((err && (err.code || err.message)) || err)); } catch (e) { alert("Request failed: " + ((err && (err.code || err.message)) || err)); }
             }
         };
 
