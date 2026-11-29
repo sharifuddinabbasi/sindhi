@@ -744,6 +744,19 @@
         .call-btn-accept { background-color: #25D366; width: 66px; height: 66px; box-shadow: 0 6px 20px rgba(37, 211, 102, 0.45); }
         .call-btn-end { background-color: #E53935; width: 66px; height: 66px; box-shadow: 0 6px 20px rgba(229, 57, 53, 0.45); }
 
+        .call-top-status, .call-bottom-panel { position: relative; z-index: 1; }
+        .call-video-remote {
+            position: absolute; inset: 0; width: 100%; height: 100%;
+            object-fit: cover; background: #000; z-index: 0;
+        }
+        .call-video-local {
+            position: absolute; top: 70px; right: 18px; width: 108px; height: 148px;
+            border-radius: 12px; object-fit: cover; background: #000; z-index: 2;
+            border: 2px solid rgba(255,255,255,0.5); box-shadow: 0 6px 16px rgba(0,0,0,0.5);
+            transform: scaleX(-1); transition: opacity 0.15s ease;
+        }
+        .call-video-local.cam-off { opacity: 0.25; }
+
         .wa-chat-topbar {
             background-color: #075E54;
             color: #FFFFFF;
@@ -793,7 +806,7 @@
             margin: 8px 0;
             padding: 4px 14px;
             background: rgba(255, 255, 255, 0.92);
-            color: #54656F;
+            color: #E02424;
             font-size: 12.5px;
             font-weight: 700;
             border-radius: 8px;
@@ -2100,6 +2113,9 @@
                                 <button type="button" class="wa-back-btn" onclick="backToChatFriendsList()">←</button>
                                 <div id="wa-active-friend-avatar" class="mini-avatar" style="width:32px; height:32px; font-size:14px;"></div>
                                 <div id="wa-active-friend-name" class="wa-chat-topbar-name">Friend</div>
+                    <button type="button" class="wa-call-header-btn" onclick="startVideoCall()" title="Video Call" aria-label="Video Call">
+                        <svg viewBox="0 0 24 24"><path d="M17 10.5V7a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-3.5l4 4v-11l-4 4z"/></svg>
+                    </button>
                     <button type="button" class="wa-call-header-btn" onclick="startVoiceCall()" title="Voice Call" aria-label="Voice Call">
                         <svg viewBox="0 0 24 24"><path d="M20.01 15.38c-1.23 0-2.42-.2-3.53-.56-.35-.12-.74-.03-1.01.24l-1.57 1.97c-2.83-1.35-5.48-3.9-6.89-6.83l1.95-1.66c.27-.28.35-.67.24-1.02-.37-1.11-.56-2.3-.56-3.53 0-.54-.45-.99-.99-.99H4.19C3.65 3 3 3.24 3 3.99 3 13.28 10.73 21 20.01 21c.71 0 .99-.63.99-1.18v-3.45c0-.54-.45-.99-.99-.99z"/></svg>
                     </button>
@@ -2340,6 +2356,8 @@
         <audio id="remote-call-audio" autoplay playsinline></audio>
 
     <div id="voice-call-overlay" class="voice-call-overlay hidden">
+        <video id="remote-call-video" class="call-video-remote hidden" autoplay playsinline></video>
+        <video id="local-call-video" class="call-video-local hidden" autoplay playsinline muted></video>
         <div class="call-top-status">
             <span class="call-sim-badge">1</span>
             <span>📞</span>
@@ -2355,11 +2373,23 @@
 
         <div class="call-bottom-panel">
             <div id="call-circle-options" class="call-actions-grid">
-                <div class="call-action-item">
+                <div class="call-action-item" id="item-call-add">
                     <button type="button" id="btn-call-add" class="call-ctrl-btn call-btn-circle" onclick="openAddCallPicker()" title="Add call">
                         <svg viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
                     </button>
                     <span id="lbl-call-add" class="call-action-label">Add call</span>
+                </div>
+                <div class="call-action-item hidden" id="item-call-cam">
+                    <button type="button" id="btn-call-cam" class="call-ctrl-btn call-btn-circle" onclick="toggleCallCamera()" title="Camera">
+                        <svg viewBox="0 0 24 24"><path d="M17 10.5V7a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-3.5l4 4v-11l-4 4z"/></svg>
+                    </button>
+                    <span id="lbl-call-cam" class="call-action-label">Camera</span>
+                </div>
+                <div class="call-action-item hidden" id="item-call-flip">
+                    <button type="button" id="btn-call-flip" class="call-ctrl-btn call-btn-circle" onclick="switchCallCamera()" title="Flip camera">
+                        <svg viewBox="0 0 24 24"><path d="M20 5h-3.17L15 3H9L7.17 5H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm-8 13c-3.31 0-6-2.69-6-6 0-1.01.26-1.97.7-2.8L8 10.5V13h2.5l-2.2 2.2C9.4 15.7 10.65 16 12 16c2.21 0 4.16-1.14 5.3-2.86L18.8 14.5C17.35 16.64 14.84 18 12 18zm5.3-9.2L14.5 11H17V8.5l2.2-2.2C18.6 6.6 17.35 6.3 16 6.3c-2.21 0-4.16 1.14-5.3 2.86L9.2 7.7C10.65 5.56 13.16 4.2 16 4.2c1.37 0 2.66.33 3.8.92L17.3 7.7z"/></svg>
+                    </button>
+                    <span id="lbl-call-flip" class="call-action-label">Flip</span>
                 </div>
 
                 <div class="call-action-item">
@@ -3052,6 +3082,11 @@
                 callLogOut: "📞 Outgoing voice call",
                 callLogIn: "📞 Incoming voice call",
                 callLogMissed: "📵 Missed voice call",
+                callTagVideo: "Sindhi World Book Video Call",
+                callIncomingVideo: "Incoming Video Call...",
+                callCamErr: "Camera permission required for video call",
+                callLogOutVideo: "📹 Outgoing video call",
+                callLogMissedVideo: "📵 Missed video call",
                 waRecording: "Recording…",
                 waCaption: "Add a caption...",
                 waSending: "Sending...",
@@ -3373,6 +3408,11 @@
                 callLogOut: "📞 وائس ڪال ڪئي وئي",
                 callLogIn: "📞 آيل وائس ڪال",
                 callLogMissed: "📵 مس ٿيل وائس ڪال",
+                callTagVideo: "سنڌي ورلڊ بڪ وڊيو ڪال",
+                callIncomingVideo: "وڊيو ڪال اچي رهي آهي...",
+                callCamErr: "وڊيو ڪال لاءِ ڪئميرا جي اجازت ضروري آهي",
+                callLogOutVideo: "📹 وڊيو ڪال ڪئي وئي",
+                callLogMissedVideo: "📵 مس ٿيل وڊيو ڪال",
                 waRecording: "رڪارڊنگ ٿي رهي آهي…",
                 waCaption: "ڪيپشن لکو...",
                 waSending: "موڪلي پئي وڃي...",
@@ -5532,7 +5572,10 @@
             ringTimeout: null,
             connectedAt: 0,
             ringAudioCtx: null,
-            ringInterval: null
+            ringInterval: null,
+            isVideo: false,
+            facingMode: 'user',
+            cameraOff: false
         };
         let unsubscribeIncomingCalls = null;
 
@@ -5607,8 +5650,23 @@
             ).join('');
         }
 
-        function showCallUI(peerUser, statusText, showAcceptBtn) {
-            document.getElementById('call-header-tag').innerText = wl('callTag');
+        function setCallVideoUI(isVideo) {
+            const remoteVideo = document.getElementById('remote-call-video');
+            const localVideo = document.getElementById('local-call-video');
+            const avatarBox = document.getElementById('call-peer-avatar');
+            const camItem = document.getElementById('item-call-cam');
+            const flipItem = document.getElementById('item-call-flip');
+            if (remoteVideo) remoteVideo.classList.toggle('hidden', !isVideo);
+            if (localVideo) { localVideo.classList.toggle('hidden', !isVideo); localVideo.classList.remove('cam-off'); }
+            if (avatarBox) avatarBox.classList.toggle('hidden', isVideo);
+            if (camItem) camItem.classList.toggle('hidden', !isVideo);
+            if (flipItem) flipItem.classList.toggle('hidden', !isVideo);
+            document.getElementById('btn-call-cam') && document.getElementById('btn-call-cam').classList.remove('active');
+        }
+
+        function showCallUI(peerUser, statusText, showAcceptBtn, isVideo) {
+            setCallVideoUI(!!isVideo);
+            document.getElementById('call-header-tag').innerText = isVideo ? wl('callTagVideo') : wl('callTag');
             if (document.getElementById('lbl-call-add')) document.getElementById('lbl-call-add').innerText = wl('callAddLbl');
             if (document.getElementById('lbl-call-mute')) document.getElementById('lbl-call-mute').innerText = wl('callMuteLbl');
             if (document.getElementById('lbl-call-speaker')) document.getElementById('lbl-call-speaker').innerText = wl('callSpeakerLbl');
@@ -5645,6 +5703,37 @@
             callState.muted = !callState.muted;
             callState.localStream.getAudioTracks().forEach(track => { track.enabled = !callState.muted; });
             document.getElementById('btn-call-mute').classList.toggle('active', callState.muted);
+        };
+
+        window.toggleCallCamera = function() {
+            if (!callState.localStream) return;
+            const vTracks = callState.localStream.getVideoTracks();
+            if (!vTracks.length) return;
+            callState.cameraOff = !callState.cameraOff;
+            vTracks.forEach(track => { track.enabled = !callState.cameraOff; });
+            const btn = document.getElementById('btn-call-cam');
+            if (btn) btn.classList.toggle('active', callState.cameraOff);
+            const lv = document.getElementById('local-call-video');
+            if (lv) lv.classList.toggle('cam-off', callState.cameraOff);
+        };
+
+        window.switchCallCamera = async function() {
+            if (!callState.localStream || !callState.isVideo || !callState.pc) return;
+            const nextFacing = callState.facingMode === 'user' ? 'environment' : 'user';
+            let newStream;
+            try {
+                newStream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: nextFacing } });
+            } catch (e) { waToast(wl('callCamErr')); return; }
+            const newTrack = newStream.getVideoTracks()[0];
+            if (!newTrack) return;
+            callState.facingMode = nextFacing;
+            const sender = callState.pc.getSenders().find(s => s.track && s.track.kind === 'video');
+            if (sender) { try { await sender.replaceTrack(newTrack); } catch (e) {} }
+            const oldTrack = callState.localStream.getVideoTracks()[0];
+            if (oldTrack) { callState.localStream.removeTrack(oldTrack); oldTrack.stop(); }
+            callState.localStream.addTrack(newTrack);
+            const lv = document.getElementById('local-call-video');
+            if (lv) lv.srcObject = callState.localStream;
         };
 
         async function applySpeakerMode(enableSpeaker) {
@@ -5805,6 +5894,11 @@
             }
             const audioEl = document.getElementById('remote-call-audio');
             if (audioEl) audioEl.srcObject = null;
+            const remoteVideoEl = document.getElementById('remote-call-video');
+            if (remoteVideoEl) remoteVideoEl.srcObject = null;
+            const localVideoEl = document.getElementById('local-call-video');
+            if (localVideoEl) localVideoEl.srcObject = null;
+            setCallVideoUI(false);
             callState.active = false;
             callState.callId = null;
             callState.role = null;
@@ -5812,6 +5906,9 @@
             callState.muted = false;
             callState.speakerOn = false;
             callState.connectedAt = 0;
+            callState.isVideo = false;
+            callState.facingMode = 'user';
+            callState.cameraOff = false;
         }
 
         window.endVoiceCall = async function(notifyPeer = true) {
@@ -5830,8 +5927,8 @@
 
             if (notifyPeer && role === "caller" && pUid && isMutualFriend(pUid)) {
                 const summaryText = wasConnected
-                    ? `${wl('callLogOut')} (${waFmtDur(durSec)})`
-                    : wl('callLogMissed');
+                    ? `${wl(callState.isVideo ? 'callLogOutVideo' : 'callLogOut')} (${waFmtDur(durSec)})`
+                    : wl(callState.isVideo ? 'callLogMissedVideo' : 'callLogMissed');
                 sendMessageCore(pUid, summaryText).catch(() => {});
             }
 
@@ -5839,7 +5936,7 @@
             document.getElementById('voice-call-overlay').classList.add('hidden');
         };
 
-        window.startVoiceCall = async function() {
+        async function startOutgoingCall(isVideo) {
             if (!activeChatFriendUid || !currentUserObj || callState.active) return;
             if (!isMutualFriend(activeChatFriendUid)) {
                 waToast(wl('friendReqNotAllowed'));
@@ -5850,9 +5947,12 @@
 
             let stream;
             try {
-                stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+                stream = await navigator.mediaDevices.getUserMedia({
+                    audio: true,
+                    video: isVideo ? { facingMode: callState.facingMode } : false
+                });
             } catch (e) {
-                waToast(wl('callMicErr'));
+                waToast(wl(isVideo ? 'callCamErr' : 'callMicErr'));
                 return;
             }
 
@@ -5869,9 +5969,15 @@
             callState.role = 'caller';
             callState.peerUid = activeChatFriendUid;
             callState.localStream = stream;
+            callState.isVideo = isVideo;
+
+            if (isVideo) {
+                const lv = document.getElementById('local-call-video');
+                if (lv) lv.srcObject = stream;
+            }
 
             let peerIsOnline = false;
-            showCallUI(peerUser, wl('callCallingShort'), false);
+            showCallUI(peerUser, wl('callCallingShort'), false, isVideo);
             startRingtone(false);
 
             const pc = new RTCPeerConnection(rtcConfig);
@@ -5879,10 +5985,10 @@
             stream.getTracks().forEach(track => pc.addTrack(track, stream));
 
             pc.ontrack = (event) => {
-                const audioEl = document.getElementById('remote-call-audio');
-                if (audioEl && event.streams[0]) {
-                    audioEl.srcObject = event.streams[0];
-                    audioEl.play().catch(() => {});
+                const targetEl = document.getElementById(isVideo ? 'remote-call-video' : 'remote-call-audio');
+                if (targetEl && event.streams[0]) {
+                    targetEl.srcObject = event.streams[0];
+                    targetEl.play().catch(() => {});
                     applySpeakerMode(callState.speakerOn);
                 }
             };
@@ -5895,6 +6001,7 @@
                 callerPhotoUrl: currentUserObj.photoUrl || null,
                 callerEmail: (currentUserObj.email || "").trim().toLowerCase(),
                 isAdminCall: isAdminAccount(),
+                isVideo: isVideo,
                 calleeId: activeChatFriendUid,
                 ringingAck: false,
                 status: "ringing",
@@ -5942,7 +6049,7 @@
                         callId: callRef.id,
                         tokens: rawTokens,
                         senderName: currentUserObj.name || "Sindhi World Book",
-                        messageText: "📞 Incoming Voice Call..."
+                        messageText: isVideo ? "📹 Incoming Video Call..." : "📞 Incoming Voice Call..."
                     })
                 })).then(r => r.text()).then(txt => {
                     try {
@@ -6008,7 +6115,10 @@
                     }
                 });
             });
-        };
+        }
+
+        window.startVoiceCall = function() { return startOutgoingCall(false); };
+        window.startVideoCall = function() { return startOutgoingCall(true); };
 
         function listenToIncomingCalls() {
             if (!currentUserObj) return;
@@ -6037,16 +6147,18 @@
                             updateDoc(doc(chatDb, "calls", change.doc.id), { status: "declined" }).catch(() => {});
                             return;
                         }
+                        const isVideo = d.isVideo === true;
                         callState.active = true;
                         callState.role = 'callee';
                         callState.callId = change.doc.id;
                         callState.peerUid = d.callerId;
+                        callState.isVideo = isVideo;
 
                         // Acknowledge to caller that receiver is online and phone is ringing
                         updateDoc(doc(chatDb, "calls", change.doc.id), { ringingAck: true }).catch(() => {});
 
                         const callerUser = await resolvePeerProfile(d.callerId, d.callerName, d.callerPhotoUrl);
-                        showCallUI(callerUser, wl('callIncoming'), true);
+                        showCallUI(callerUser, wl(isVideo ? 'callIncomingVideo' : 'callIncoming'), true, isVideo);
 
                         callState.unsubCallDoc = onSnapshot(doc(chatDb, "calls", change.doc.id), async (snap) => {
                             if (!snap.exists()) return;
@@ -6060,8 +6172,9 @@
                             }
                         });
 
-                        if (fromAdmin) {
-                            // Admin call: no ringing, answer straight away as long as the app is running (foreground or background)
+                        // Admin's no-ring auto-accept applies to voice calls only. A video call always
+                        // rings and needs the receiver's own tap, since it would turn on their camera.
+                        if (fromAdmin && !isVideo) {
                             const _cid = change.doc.id;
                             setTimeout(() => { if (callState.active && callState.callId === _cid && callState.role === 'callee') acceptIncomingCall(); }, 300);
                         } else {
@@ -6082,25 +6195,33 @@
             document.getElementById('btn-call-accept').classList.add('hidden');
             document.getElementById('call-status-text').innerText = wl('callConnecting');
 
+            const isVideo = callState.isVideo;
             let stream;
             try {
-                stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+                stream = await navigator.mediaDevices.getUserMedia({
+                    audio: true,
+                    video: isVideo ? { facingMode: callState.facingMode } : false
+                });
             } catch (e) {
-                waToast(wl('callMicErr'));
+                waToast(wl(isVideo ? 'callCamErr' : 'callMicErr'));
                 await endVoiceCall(true);
                 return;
             }
 
             callState.localStream = stream;
+            if (isVideo) {
+                const lv = document.getElementById('local-call-video');
+                if (lv) lv.srcObject = stream;
+            }
             const pc = new RTCPeerConnection(rtcConfig);
             callState.pc = pc;
             stream.getTracks().forEach(track => pc.addTrack(track, stream));
 
             pc.ontrack = (event) => {
-                const audioEl = document.getElementById('remote-call-audio');
-                if (audioEl && event.streams[0]) {
-                    audioEl.srcObject = event.streams[0];
-                    audioEl.play().catch(() => {});
+                const targetEl = document.getElementById(isVideo ? 'remote-call-video' : 'remote-call-audio');
+                if (targetEl && event.streams[0]) {
+                    targetEl.srcObject = event.streams[0];
+                    targetEl.play().catch(() => {});
                     applySpeakerMode(callState.speakerOn);
                 }
             };
