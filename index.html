@@ -788,6 +788,21 @@
             gap: 6px;
         }
 
+        .wa-day-sep {
+            align-self: center;
+            margin: 8px 0;
+            padding: 4px 14px;
+            background: rgba(255, 255, 255, 0.92);
+            color: #54656F;
+            font-size: 12.5px;
+            font-weight: 700;
+            border-radius: 8px;
+            box-shadow: 0 1px 1.5px rgba(0, 0, 0, 0.13);
+            direction: ltr;
+            -webkit-user-select: none;
+            user-select: none;
+        }
+
         .wa-msg-bubble {
             max-width: 78%;
             padding: 7px 10px 5px;
@@ -6465,6 +6480,33 @@
             }, 100);
         };
 
+        // ---- Chat time (12-hour with AM/PM) and day separators ----
+        function waMsgMs(m) {
+            if (!m) return 0;
+            if (typeof m.clientTime === 'number' && m.clientTime > 0) return m.clientTime;
+            if (typeof m.createdAtMs === 'number' && m.createdAtMs > 0) return m.createdAtMs;
+            if (m.createdAt && typeof m.createdAt.seconds === 'number') return m.createdAt.seconds * 1000;
+            return 0;
+        }
+        function waFmtTime12(ms) {
+            const d = new Date(ms);
+            const h24 = d.getHours();
+            const h12 = h24 % 12 === 0 ? 12 : h24 % 12;
+            return String(h12).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0') + ' ' + (h24 >= 12 ? 'PM' : 'AM');
+        }
+        function waFmtDayLabel(ms) {
+            const d = new Date(ms);
+            return String(d.getDate()).padStart(2, '0') + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + d.getFullYear();
+        }
+        function waDayKey(ms) {
+            const d = new Date(ms);
+            return d.getFullYear() + '-' + d.getMonth() + '-' + d.getDate();
+        }
+        function waMsgTimeText(m) {
+            const ms = waMsgMs(m);
+            return ms ? waFmtTime12(ms) : (m.timeText || '');
+        }
+
         function renderActiveChatMessages() {
             const t = translations[currentLang];
             const container = document.getElementById('wa-messages-container');
@@ -6481,10 +6523,19 @@
             }
 
             let html = '';
+            let prevDayKey = '';
             const lastMine = [...thread].reverse().find(x => x.senderId === currentUserObj.uid);
             const lastMineId = lastMine ? lastMine.id : null;
             thread.forEach(m => {
                 const isMine = m.senderId === currentUserObj.uid;
+                const mMs = waMsgMs(m);
+                if (mMs) {
+                    const dk = waDayKey(mMs);
+                    if (dk !== prevDayKey) {
+                        html += `<div class="wa-day-sep">${waFmtDayLabel(mMs)}</div>`;
+                        prevDayKey = dk;
+                    }
+                }
                 let tickHTML = '';
                 if (isMine) {
                     if (m.read) {
@@ -6500,7 +6551,7 @@
                     <div class="wa-msg-bubble ${isMine ? 'wa-msg-sent' : 'wa-msg-received'}${selectedMsgId === m.id ? ' wa-msg-selected' : ''}" data-mid="${m.id}">
                         ${msgExtrasTopHTML(m)}${msgAttachmentHTML(m)}${msgBodyTextHTML(m)}
                         <div class="wa-msg-meta">
-                            <span>${escapeHTML(m.timeText || '')}</span>
+                            <span>${escapeHTML(waMsgTimeText(m))}</span>
                             ${tickHTML}
                         </div>
                         ${msgReactionsHTML(m)}
@@ -7354,7 +7405,7 @@
             await ensureChatAuth();
             if (!allUsersList.some(u => u.uid === toUid)) { if (typeof waToast === 'function') waToast('This account was deleted'); return; }
             const now = new Date();
-            const timeText = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+            const timeText = waFmtTime12(now.getTime());
 
             const msgDocRef = await addDoc(collection(chatDb, "messages"), {
                 senderId: currentUserObj.uid,
@@ -10367,7 +10418,7 @@
                                     <button type="button" class="btn-sm neutral" style="padding:2px 7px; font-size:10px;" onclick="adminStartMsgEdit('${m.id}')">${t.editTitle}</button>
                                     <button type="button" class="btn-sm danger" style="padding:2px 7px; font-size:10px;" onclick="adminDeleteChatMsg('${m.id}')">${t.deleteTitle}</button>
                                 </span>
-                                <span>${escapeHTML(m.timeText || '')}${m.edited ? ` ${t.edited}` : ''}</span>
+                                <span>${escapeHTML(waMsgTimeText(m))}${m.edited ? ` ${t.edited}` : ''}</span>
                             </div>
                         </div>
                     `;
