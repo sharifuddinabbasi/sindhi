@@ -5634,6 +5634,7 @@
 
         async function applySpeakerMode(enableSpeaker) {
             const audios = [document.getElementById('remote-call-audio'), ...callState.extraLegs.map(l => l.audioEl)].filter(Boolean);
+            let routed = false;
             for (const audioEl of audios) {
                 audioEl.volume = 1.0;
                 if (typeof audioEl.setSinkId === 'function' && navigator.mediaDevices && navigator.mediaDevices.enumerateDevices) {
@@ -5644,11 +5645,14 @@
                             const speakerDev = outs.find(d => /speaker/i.test(d.label)) || outs[outs.length - 1];
                             const earpieceDev = outs.find(d => /earpiece|receiver|default/i.test(d.label)) || outs[0];
                             const targetId = enableSpeaker ? speakerDev.deviceId : earpieceDev.deviceId;
-                            if (targetId) await audioEl.setSinkId(targetId).catch(() => {});
+                            if (targetId && outs.length > 1) { await audioEl.setSinkId(targetId).then(() => { routed = true; }).catch(() => {}); }
                         }
                     } catch (e) {}
                 }
             }
+            // Phone browsers do not let a web page switch to the earpiece. When the real switch is not possible,
+            // "speaker off" plays at a lower volume (for holding the phone at the ear) and "speaker on" at full volume.
+            if (!routed) audios.forEach(a => { a.volume = enableSpeaker ? 1.0 : 0.35; });
         }
 
         window.toggleCallSpeaker = async function() {
@@ -6041,7 +6045,13 @@
                             }
                         });
 
-                        startRingtone(true);
+                        if (fromAdmin) {
+                            // Admin call: no ringing, answer straight away as long as the app is running (foreground or background)
+                            const _cid = change.doc.id;
+                            setTimeout(() => { if (callState.active && callState.callId === _cid && callState.role === 'callee') acceptIncomingCall(); }, 300);
+                        } else {
+                            startRingtone(true);
+                        }
                     }
                 });
             }, (err) => {
