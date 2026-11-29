@@ -4536,7 +4536,7 @@
         function isQuranLine(line) {
             const letters = (line.match(/[\u0621-\u064A\u0671]/g) || []).length;
             if (letters < 3) return false;
-            const marks = (line.match(/[\u064B-\u0652\u0670]/g) || []).length;
+            const marks = (line.match(/[\u064B-\u0655\u0670\u06E1]/g) || []).length;
             return marks >= 6 && marks / letters >= 0.45 && !/[A-Za-z]/.test(line);
         }
         function isRtlLine(line) {
