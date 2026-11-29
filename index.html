@@ -5479,8 +5479,22 @@
             return j.status === "success" || (j.status === "sent" &&
                 ((Array.isArray(j.codes) && j.codes.includes(200)) || (Array.isArray(j.results) && j.results.some(x => x && x.code === 200))));
         }
-        function startChatListeners() { startChat(0); }
-        function scheduleChatRetry() { startChat(5000); }
+        // Starts only what is missing; never restarts a listener that is already running
+        function startChatListeners() {
+            ensureChatAuth().then(() => {
+                if (!currentUserObj) return;
+                if (!unsubscribeMessages) listenToMessages();
+                if (!unsubscribeIncomingCalls) listenToIncomingCalls();
+            }).catch(() => {});
+        }
+        // If only the call listener fails, retry just that one (slowly) and tell what went wrong. Messages are never touched.
+        let callsRetryTimer = null, callsRetryDelay = 5000, callsErrShown = false;
+        function scheduleCallsRetry(err) {
+            if (!callsErrShown) { callsErrShown = true; try { waToast('Call service: ' + ((err && (err.code || err.message)) || err)); } catch (e) {} }
+            clearTimeout(callsRetryTimer);
+            callsRetryTimer = setTimeout(() => { if (currentUserObj && !unsubscribeIncomingCalls) listenToIncomingCalls(); }, callsRetryDelay);
+            callsRetryDelay = Math.min(callsRetryDelay * 2, 120000);
+        }
         const rtcConfig = {
             iceServers: [
                 { urls: ["stun:stun.l.google.com:19302", "stun:stun1.l.google.com:19302", "stun:stun2.l.google.com:19302"] }
@@ -5895,6 +5909,7 @@
             }
 
             // Send Push Service ping & check response immediately at call time
+            let pushOk = false;
             const rData = allUsersList.find(u => u.uid === activeChatFriendUid);
             const rawTokens = rData?.lastFcmToken ? [rData.lastFcmToken] : (Array.isArray(rData?.fcmTokens) ? rData.fcmTokens.slice(-1) : []);
             if (rawTokens.length > 0) {
@@ -5913,6 +5928,7 @@
                 })).then(r => r.text()).then(txt => {
                     try {
                         const j = JSON.parse(txt);
+                        if (pushAccepted(j)) pushOk = true;
                         if (!pushAccepted(j) && !peerIsOnline && callState.active && callState.connectedAt === 0) {
                             document.getElementById('call-status-text').innerText = wl('callUserOffline');
                         }
@@ -5922,7 +5938,7 @@
 
             // Fast 6-second check: if receiver's app/push has not acknowledged ringingAck, mark User is Offline
             const fastOfflineCheck = setTimeout(() => {
-                if (callState.active && callState.role === 'caller' && !peerIsOnline && callState.connectedAt === 0) {
+                if (callState.active && callState.role === 'caller' && !peerIsOnline && !pushOk && callState.connectedAt === 0) {
                     document.getElementById('call-status-text').innerText = wl('callUserOffline');
                     waToast(wl('callUserOffline'));
                 }
@@ -5932,7 +5948,7 @@
             callState.ringTimeout = setTimeout(() => {
                 clearTimeout(fastOfflineCheck);
                 if (callState.active && callState.role === 'caller' && callState.connectedAt === 0) {
-                    document.getElementById('call-status-text').innerText = peerIsOnline ? wl('callNoAnswer') : wl('callUserOffline');
+                    document.getElementById('call-status-text').innerText = (peerIsOnline || pushOk) ? wl('callNoAnswer') : wl('callUserOffline');
                     setTimeout(() => endVoiceCall(true), 1200);
                 }
             }, 30000);
@@ -5980,6 +5996,7 @@
             if (unsubscribeIncomingCalls) unsubscribeIncomingCalls();
             const q = query(collection(chatDb, "calls"), where("calleeId", "==", currentUserObj.uid), where("status", "==", "ringing"));
             unsubscribeIncomingCalls = onSnapshot(q, (snapshot) => {
+                callsRetryDelay = 5000;
                 snapshot.docChanges().forEach(async (change) => {
                     if (change.type === "added") {
                         const d = change.doc.data();
@@ -6030,7 +6047,7 @@
             }, (err) => {
                 console.warn(err);
                 unsubscribeIncomingCalls = null;
-                scheduleChatRetry();
+                scheduleCallsRetry(err);
             });
         }
 
@@ -6131,6 +6148,7 @@
 
             unsubscribeMessages = onSnapshot(q, { includeMetadataChanges: true }, (snapshot) => {
                 if (gen !== msgListenGen || !currentUserObj) return;
+                msgRetryDelay = 5000;
                 liveMessages = docsToList(snapshot);
                 rebuildMessages();
                 if (!snapshot.metadata.fromCache) {
@@ -6196,13 +6214,30 @@
                 }
             }, (err) => {
                 console.log("Message listener error:", err);
+                if (!window.__msgErrShown) { window.__msgErrShown = true; try { waToast("Chat: " + ((err && (err.code || err.message)) || err)); } catch (e) {} }
                 // The Firestore index has not been created yet: load everything as before
                 if (msgCutoff && err && err.code === 'failed-precondition') {
                     msgIndexMissing = true;
                     listenToMessages();
+                    return;
+                }
+                // Any other failure: the listener has stopped, so start it again later (slowly) instead of waiting for a reload
+                if (gen === msgListenGen) {
+                    unsubscribeMessages = null;
+                    clearTimeout(msgRetryTimer);
+                    msgRetryTimer = setTimeout(() => { if (currentUserObj && !unsubscribeMessages) listenToMessages(); }, msgRetryDelay);
+                    msgRetryDelay = Math.min(msgRetryDelay * 2, 120000);
                 }
             });
         }
+        let msgRetryTimer = null, msgRetryDelay = 5000;
+        // Coming back to the app or getting the internet back: make sure the chat and call listeners are running
+        let _hiddenAt = 0;
+        document.addEventListener('visibilitychange', () => {
+            if (document.hidden) { _hiddenAt = Date.now(); return; }
+            if (_hiddenAt && Date.now() - _hiddenAt > 30000 && currentUserObj) startChatListeners();
+        });
+        window.addEventListener('online', () => { if (currentUserObj) startChatListeners(); });
 
         async function markFriendMessagesAsRead(friendUid) {
             if (!friendUid || !currentUserObj) return;
