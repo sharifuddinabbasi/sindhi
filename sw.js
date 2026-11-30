@@ -1,7 +1,7 @@
 importScripts("https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js");
 importScripts("https://www.gstatic.com/firebasejs/10.8.0/firebase-messaging-compat.js");
 
-const CACHE_NAME = "sindhi-world-book-v152";
+const CACHE_NAME = "sindhi-world-book-v153";
 const LIBS = "swb-libs"; // Firebase code + fonts: kept across versions so the app opens offline
 const LIB_URLS = [
   "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js",
@@ -142,7 +142,7 @@ messaging.onBackgroundMessage(async (payload) => {
 
 self.addEventListener("install", (event) => {
   event.waitUntil(Promise.all([
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS)),
+    caches.open(CACHE_NAME).then((cache) => Promise.all(ASSETS.map((u) => cache.add(u).catch(() => {})))),
     caches.open(LIBS).then((c) => Promise.all(LIB_URLS.map((u) => c.add(u).catch(() => {}))))
   ]));
   self.skipWaiting();

@@ -1727,11 +1727,16 @@
             text-align: center;
             white-space: normal;
             font-family: 'IndoPakQuran', 'Amiri Quran', 'Scheherazade New', 'Noto Naskh Arabic', serif;
-            font-size: 23px;
-            line-height: 2.3;
+            font-size: 27px;
+            line-height: 2.7;
             font-weight: 400;
-            color: #111111;
-            margin: 2px 0 4px;
+            word-spacing: 0.2em;
+            letter-spacing: 0;
+            text-rendering: optimizeLegibility;
+            -webkit-font-smoothing: antialiased;
+            font-variant-ligatures: common-ligatures;
+            color: #000000;
+            margin: 4px 0 8px;
         }
         /* Posts stop (snap) with their top just under the category bar when the feed is scrolled */
         html:has(#feed-section:not(.hidden)) { scroll-snap-type: y proximity; }
@@ -5602,6 +5607,44 @@
             } catch (e) {}
         }
 
+        // ---- Spoken English message when the person being called is offline ----
+        const OFFLINE_VOICE_TEXT = "The user you are calling is currently offline. Please try again later.";
+        function cancelOfflineVoice() {
+            try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (e) {}
+        }
+        function playOfflineVoice() {
+            if (!callState.active || callState.role !== 'caller' || callState.connectedAt !== 0) return;
+            if (callState.offlineVoiceDone) return;
+            callState.offlineVoiceDone = true;
+            stopRingtone();
+            if (callState.ringTimeout) { clearTimeout(callState.ringTimeout); callState.ringTimeout = null; }
+            const statusEl = document.getElementById('call-status-text');
+            if (statusEl) statusEl.innerText = wl('callUserOffline');
+            let finished = false;
+            const finish = () => {
+                if (finished) return; finished = true;
+                setTimeout(() => {
+                    if (callState.active && callState.role === 'caller' && callState.connectedAt === 0) endVoiceCall(true);
+                }, 500);
+            };
+            try {
+                if (!window.speechSynthesis || typeof SpeechSynthesisUtterance === "undefined") { setTimeout(finish, 1500); return; }
+                const ut = new SpeechSynthesisUtterance(OFFLINE_VOICE_TEXT);
+                ut.lang = "en-US";
+                ut.rate = 0.95;
+                ut.volume = 1;
+                try {
+                    const v = window.speechSynthesis.getVoices().find(x => /^en[-_]/i.test(x.lang));
+                    if (v) ut.voice = v;
+                } catch (e) {}
+                ut.onend = finish;
+                ut.onerror = finish;
+                window.speechSynthesis.cancel();
+                window.speechSynthesis.speak(ut);
+                setTimeout(finish, 9000); // safety: never leave the call screen stuck
+            } catch (e) { setTimeout(finish, 1500); }
+        }
+
         function stopRingtone() {
             if (callState.ringInterval) { clearInterval(callState.ringInterval); callState.ringInterval = null; }
             if (callState.ringAudioCtx) { try { callState.ringAudioCtx.close(); } catch (e) {} callState.ringAudioCtx = null; }
@@ -5870,6 +5913,7 @@
 
         async function cleanupCallResources() {
             stopRingtone();
+            cancelOfflineVoice();
             if (callState.ringTimeout) { clearTimeout(callState.ringTimeout); callState.ringTimeout = null; }
             if (callState.timerInterval) { clearInterval(callState.timerInterval); callState.timerInterval = null; }
             if (callState.unsubCallDoc) { try { callState.unsubCallDoc(); } catch (e) {} callState.unsubCallDoc = null; }
@@ -5967,6 +6011,7 @@
             if (callState.active) { stream.getTracks().forEach(t => t.stop()); return; }
             callState.active = true;
             callState.role = 'caller';
+            callState.offlineVoiceDone = false;
             callState.peerUid = activeChatFriendUid;
             callState.localStream = stream;
             callState.isVideo = isVideo;
@@ -6057,6 +6102,7 @@
                         if (pushAccepted(j)) pushOk = true;
                         if (!pushAccepted(j) && !peerIsOnline && callState.active && callState.connectedAt === 0) {
                             document.getElementById('call-status-text').innerText = wl('callUserOffline');
+                            playOfflineVoice();
                         }
                     } catch (e) {}
                 }).catch(() => {});
@@ -6067,6 +6113,7 @@
                 if (callState.active && callState.role === 'caller' && !peerIsOnline && !pushOk && callState.connectedAt === 0) {
                     document.getElementById('call-status-text').innerText = wl('callUserOffline');
                     waToast(wl('callUserOffline'));
+                    playOfflineVoice();
                 }
             }, 6000);
 
@@ -6074,7 +6121,8 @@
             callState.ringTimeout = setTimeout(() => {
                 clearTimeout(fastOfflineCheck);
                 if (callState.active && callState.role === 'caller' && callState.connectedAt === 0) {
-                    document.getElementById('call-status-text').innerText = (peerIsOnline || pushOk) ? wl('callNoAnswer') : wl('callUserOffline');
+                    if (!(peerIsOnline || pushOk)) { playOfflineVoice(); return; }
+                    document.getElementById('call-status-text').innerText = wl('callNoAnswer');
                     setTimeout(() => endVoiceCall(true), 1200);
                 }
             }, 30000);
@@ -6087,6 +6135,7 @@
                 // Receiver's device confirmed receipt -> switch from Calling (offline) to Ringing!
                 if (d.ringingAck === true && !answerApplied && callState.connectedAt === 0) {
                     peerIsOnline = true;
+                    if (callState.offlineVoiceDone) { cancelOfflineVoice(); callState.offlineVoiceDone = false; startRingtone(false); }
                     document.getElementById('call-status-text').innerText = wl('callRinging');
                 }
 
