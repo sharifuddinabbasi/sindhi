@@ -4802,6 +4802,8 @@
             closePopup();
             if (!postId) return;
             if (currentUserObj && !document.getElementById(`post-card-${postId}`)) await ensurePostLoaded(postId);
+            // Opened from a notification: fetch this one post again (1 read) so the new comment or like is really there
+            if (currentUserObj) { try { await feedRefreshOne(postId); } catch (e) {} }
 
             const postElement = document.getElementById(`post-card-${postId}`);
             if (postElement) {
