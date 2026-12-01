@@ -7791,7 +7791,7 @@
                     timeText: timeStr,
                     createdAt: serverTimestamp()
                 });
-            } catch (e) {}
+            } catch (e) { reportNotifyError('History', e); }
         }
 
         let historyOwner = null;
@@ -7843,24 +7843,35 @@
             } catch (e) {}
         }
 
+        let notifyErrShown = 0;
+        function reportNotifyError(what, e) {
+            console.error(what + ' failed:', e);
+            if (notifyErrShown >= 2) return;
+            notifyErrShown++;
+            const msg = what + ' failed: ' + ((e && (e.code || e.message)) || e);
+            try { waToast(msg); } catch (x) { try { showCustomAlert('Notice', msg, 'OK', 'error'); } catch (y) {} }
+        }
+
         async function createNotification(toUid, type, postId = null, postSnippet = "", replyText = "", isOwnPost = true) {
             if (!toUid || toUid === currentUserObj.uid) return;
             const now = new Date();
             const timeStr = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) + " · " + now.toLocaleDateString();
-            await ensureNotifyAuth();
-            await addDoc(collection(notifyDb, "notifications"), {
-                toUid: toUid,
-                fromUid: currentUserObj.uid,
-                fromName: currentUserObj.name,
-                type: type,
-                isOwnPost: isOwnPost,
-                postId: postId,
-                postSnippet: postSnippet,
-                replyText: replyText,
-                timeText: timeStr,
-                read: false,
-                createdAt: serverTimestamp()
-            });
+            try {
+                await ensureNotifyAuth();
+                await addDoc(collection(notifyDb, "notifications"), {
+                    toUid: toUid,
+                    fromUid: currentUserObj.uid,
+                    fromName: currentUserObj.name,
+                    type: type,
+                    isOwnPost: isOwnPost,
+                    postId: postId,
+                    postSnippet: postSnippet,
+                    replyText: replyText,
+                    timeText: timeStr,
+                    read: false,
+                    createdAt: serverTimestamp()
+                });
+            } catch (e) { reportNotifyError('Notification', e); }
         }
 
         async function notifyPostParticipants(postObj, type, snippet, replyText = "", postStillExists = true) {
@@ -9886,7 +9897,13 @@
             const postObj = latestDocs.find(p => p.id === postId);
             if (postObj) {
                 const snippet = postObj.text ? postObj.text.substring(0, 45) : t.photoPostTag;
-                await notifyPostParticipants(postObj, 'delete_post', snippet, "", false);
+                try {
+                    if (postObj.authorId && postObj.authorId !== currentUserObj.uid && isAdminUser()) {
+                        await createNotification(postObj.authorId, 'admin_delete_post', null, snippet, "", true);
+                    } else {
+                        await notifyPostParticipants(postObj, 'delete_post', snippet, "", false);
+                    }
+                } catch (e) { reportNotifyError('Notification', e); }
 
                 if (postObj.imageFileId) {
                     const idx = typeof postObj.driveIndex === "number" ? postObj.driveIndex : 0;
@@ -11140,6 +11157,7 @@
                 await ensureNotifyAuth().catch(() => {});
                 await addDoc(collection(notifyDb, "notifications"), {
                     toUid: postObj.authorId,
+                    fromUid: currentUserObj.uid,
                     fromName: "Admin",
                     type: "admin_delete_post",
                     isOwnPost: true,
@@ -11149,7 +11167,7 @@
                     timeText: timeStr,
                     read: false,
                     createdAt: serverTimestamp()
-                }).catch(() => {});
+                }).catch((e) => reportNotifyError('Notification', e));
             }
 
             if (postObj.imageFileId) {
@@ -11196,6 +11214,7 @@
                 await ensureNotifyAuth().catch(() => {});
                 await addDoc(collection(notifyDb, "notifications"), {
                     toUid: deletedComment.authorId,
+                    fromUid: currentUserObj.uid,
                     fromName: "Admin",
                     type: "admin_delete_comment",
                     isOwnPost: false,
@@ -11205,7 +11224,7 @@
                     timeText: timeStr,
                     read: false,
                     createdAt: serverTimestamp()
-                }).catch(() => {});
+                }).catch((e) => reportNotifyError('Notification', e));
             }
 
             if (activeTargetUid) {
