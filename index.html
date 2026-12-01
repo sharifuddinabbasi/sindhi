@@ -1536,6 +1536,13 @@
             font-size: 13.5px !important;
         }
 
+        @keyframes swbCommentBlink {
+            0%, 100% { background-color: var(--ajrak-cream); box-shadow: none; }
+            50% { background-color: #FFE27A; box-shadow: 0 0 14px rgba(139, 30, 36, 0.6); }
+        }
+        .comment-item.blink-comment { border: 2px solid var(--ajrak-red); animation: swbCommentBlink 0.8s ease-in-out 6; }
+        .comment-time { font-size: 11px; color: #777; margin-top: 3px; }
+
         .comment-item.highlight-comment {
             border: 2px solid var(--ajrak-red);
             background-color: #FFF3CD;
@@ -1596,7 +1603,7 @@
         }
 
         /* Post Category bar: no dark background, stays fixed just under the header while scrolling */
-        .post-category-row { position:sticky; top:var(--swb-header-h, 96px); z-index:90; display:flex; align-items:center; justify-content:space-between; gap:10px; background:var(--ajrak-cream); border:0; border-radius:0; padding:4px 12px 6px; margin:0 -12px 8px; }
+        .post-category-row { position:static; display:flex; align-items:center; justify-content:space-between; gap:10px; background:var(--ajrak-cream); border:0; border-radius:0; padding:4px 12px 6px; margin:0 -12px 8px; }
         #feed-section.container { margin-top:0; }
         .post-category-label { color:var(--ajrak-gold); font-weight:bold; font-size:12.5px; white-space:nowrap; }
         .post-category-select { flex:1; min-width:0; max-width:210px; background:#8B1E24; color:#fff; border:1px solid var(--ajrak-gold); border-radius:20px; padding:4px 10px; font-size:12.5px; font-weight:bold; }
@@ -1739,10 +1746,7 @@
             margin: 4px 0 8px;
         }
         /* Posts stop (snap) with their top just under the category bar when the feed is scrolled */
-        html:has(#feed-section:not(.hidden)) { scroll-snap-type: y proximity; }
-        #feed-section .card:has(#post-text) { scroll-snap-align: start; scroll-margin-top: var(--swb-snap-top, 170px); }
-        #posts-container [id^="post-card-"] { scroll-snap-align: start; scroll-snap-stop: normal; scroll-margin-top: var(--swb-snap-top, 170px); }
-        .post-content .pl-gap { height: 1.6em; }
+                                .post-content .pl-gap { height: 1.6em; }
         .post-content .pl-rtl { text-align: right; }
         .post-content .pl { direction: ltr; text-align: left; unicode-bidi: plaintext; }
         .post-time { unicode-bidi: plaintext; text-align: start; }
@@ -1921,9 +1925,7 @@
         .comment-form button { background: var(--ajrak-red); color: white; border: none; padding: 0 14px; border-radius: 20px; cursor: pointer; font-size: 13px; font-weight: bold; flex-shrink: 0; }
 
         #announcement-banner-container {
-            position: sticky;
-            top: var(--sticky-ann-top, 90px);
-            z-index: 90;
+            position: static;
         }
 
         .announcement-banner-card {
@@ -4797,7 +4799,29 @@
             throw new Error(lastError);
         }
 
-        window.goToPost = async function(postId) {
+        function formatCommentTime(c) {
+            if (!c) return '';
+            if (c.createdAtMs) {
+                const d = new Date(c.createdAtMs);
+                return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) + ' · ' + d.toLocaleDateString();
+            }
+            if (c.commentYear) {
+                const mm = String(c.commentMinute || 0).padStart(2, '0');
+                return `${c.commentHour12}:${mm} ${c.commentAmPm || ''} · ${c.commentDay}/${c.commentMonth}/${c.commentYear}`;
+            }
+            return '';
+        }
+
+        // Click on a notification: comment-type notifications open the comment (and blink it), others open the post
+        window.goToNotif = function(notifId) {
+            const n = (notifSession || myNotifications || []).find(x => x.id === notifId) || myNotifications.find(x => x.id === notifId);
+            if (!n) return;
+            const commentTypes = ['comment', 'reply_like', 'reply_unlike'];
+            const ref = (commentTypes.includes(n.type) && n.replyText) ? { text: n.replyText, authorId: n.type === 'comment' ? n.fromUid : null } : null;
+            return window.goToPost(n.postId, ref);
+        };
+
+        window.goToPost = async function(postId, commentRef) {
             const t = translations[currentLang];
             closePopup();
             if (!postId) return;
@@ -4807,11 +4831,29 @@
 
             const postElement = document.getElementById(`post-card-${postId}`);
             if (postElement) {
-                postElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                postElement.classList.add('highlight-post');
-                setTimeout(() => {
-                    postElement.classList.remove('highlight-post');
-                }, 2500);
+                let targetComment = null;
+                if (commentRef && commentRef.text) {
+                    const want = String(commentRef.text).trim();
+                    postElement.querySelectorAll('.comment-item').forEach(el => {
+                        const body = el.querySelector('.comment-body-text');
+                        if (!body || body.textContent.trim() !== want) return;
+                        if (commentRef.authorId && el.dataset.cauthor && el.dataset.cauthor !== commentRef.authorId) return;
+                        targetComment = el; // last matching comment = newest
+                    });
+                }
+                if (targetComment) {
+                    targetComment.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    targetComment.classList.remove('blink-comment');
+                    void targetComment.offsetWidth;
+                    targetComment.classList.add('blink-comment');
+                    setTimeout(() => targetComment.classList.remove('blink-comment'), 5500);
+                } else {
+                    postElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    postElement.classList.add('highlight-post');
+                    setTimeout(() => {
+                        postElement.classList.remove('highlight-post');
+                    }, 2500);
+                }
             } else {
                 showCustomAlert(t.noticeTitle, t.postDeletedAlert, t.alertOkBtn, "info");
             }
@@ -4881,14 +4923,14 @@
             } else if (type === 'notifications') {
                 document.getElementById('modal-title').innerText = t.modalNotifTitle;
                 document.getElementById('popup-notifications').classList.remove('hidden');
-                // Show what we have now, then delete it from the database: it will not show again next time.
+                // Show what we have now and mark it as read. Notifications are kept (not deleted).
                 notifSession = myNotifications.slice();
                 renderNotificationsPopup();
-                const seenNotifs = notifSession.slice();
+                const seenNotifs = notifSession.filter(n => !n.read);
                 (async () => {
                     try { await ensureNotifyAuth(); } catch (e) { return; }
                     for (const n of seenNotifs) {
-                        try { await deleteDoc(doc(notifyDb, "notifications", n.id)); } catch (e) { console.log('notif delete:', e); }
+                        try { await updateDoc(doc(notifyDb, "notifications", n.id), { read: true }); } catch (e) { console.log('notif read:', e); }
                     }
                 })();
             }
@@ -9276,7 +9318,7 @@
                     actionMsg = t.notifAccept;
                 }
 
-                const clickAttr = hasPost ? `onclick="goToPost('${n.postId}')"` : '';
+                const clickAttr = hasPost ? `onclick="goToNotif('${n.id}')"` : '';
 
                 container.innerHTML += `
                     <div class="notif-item ${!n.read ? 'unread' : ''} ${hasPost ? 'clickable' : ''}" ${clickAttr}>
@@ -11236,6 +11278,7 @@
                                 </div>
                             </div>
                             <div class="comment-body-text">${linkifyHTML(c.text || '')}</div>
+                            <div class="comment-time">${escapeHTML(formatCommentTime(c))}</div>
                         </div>
                     `;
                 });
@@ -11570,7 +11613,7 @@
                     }
 
                     commentsHTML += `
-                        <div class="comment-item">
+                        <div class="comment-item" data-cauthor="${escapeHTML(c.authorId || '')}">
                             <div class="comment-top">
                                 <span class="comment-author">${escapeHTML(cAuthorName)} <small style="font-weight:normal; color:#777;">${c.edited ? t.edited : ''}</small></span>
                                 ${(canEditComment || canDeleteComment) ? `
@@ -11581,6 +11624,7 @@
                                 ` : ''}
                             </div>
                             <div id="comment-text-${postId}-${idx}" class="comment-body-text">${linkifyHTML(c.text)}</div>
+                            <div class="comment-time">${escapeHTML(formatCommentTime(c))}</div>
                             ${canEditComment ? `
                                 <div id="comment-edit-${postId}-${idx}" class="comment-edit-box hidden">
                                     <input type="text" id="comment-input-edit-${postId}-${idx}" value="${(c.text || '').replace(/"/g, '&quot;')}">
@@ -11953,6 +11997,7 @@ ${shareUrl}`,
                                 <span class="comment-author">${escapeHTML(c.author || 'User')}</span>
                             </div>
                             <div class="comment-body-text">${linkifyHTML(c.text || '')}</div>
+                            <div class="comment-time">${escapeHTML(formatCommentTime(c))}</div>
                         </div>
                     `;
                 });
