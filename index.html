@@ -3016,6 +3016,7 @@
                 notifAdminDeleteComment: "Admin deleted your comment because your comment is against our policy. Please follow Sindhi World Book community guidelines.",
                 notifDeleteComment: "deleted a reply on a post you interacted with",
                 notifDeleteCommentOwn: "deleted a reply on your post",
+                notifDeleteYourComment: "deleted your comment",
                 notifAccept: "accepted your friend request.",
                 photoPostTag: "[Photo Post]",
                 postDeletedAlert: "This post has been deleted.",
@@ -3342,6 +3343,7 @@
                 notifAdminDeleteComment: "ايڊمن توهان جو تبصرو ڊليٽ ڪيو ڇاڪاڻ ته توهان جو تبصرو اسان جي پاليسي جي خلاف آهي. مهرباني ڪري سنڌي ورلڊ بڪ جي ضابطن جو خيال رکو.",
                 notifDeleteComment: "توهان جي پسند ڪيل پوسٽ تان هڪ جواب ڊليٽ ڪيو",
                 notifDeleteCommentOwn: "توهان جي پوسٽ تان هڪ جواب ڊليٽ ڪيو",
+                notifDeleteYourComment: "توهان جو تبصرو ڊليٽ ڪيو",
                 notifAccept: "توهان جي دوستيءَ جي درخواست قبول ڪئي.",
                 photoPostTag: "[تصوير واري پوسٽ]",
                 postDeletedAlert: "هيءَ پوسٽ ڊليٽ ٿي چڪي آهي.",
@@ -9304,6 +9306,9 @@
                     const label = own ? t.notifDeleteCommentOwn : t.notifDeleteComment;
                     actionMsg = `${label}: "${escapeHTML(n.replyText || '')}"`;
                     if (snippet) previewHTML = `<span class="notif-preview-quote">(${escapeHTML(snippet)}...)</span>`;
+                } else if (n.type === 'delete_your_comment') {
+                    actionMsg = `${t.notifDeleteYourComment}: "${escapeHTML(n.replyText || '')}"`;
+                    if (snippet) previewHTML = `<span class="notif-preview-quote">(${escapeHTML(snippet)}...)</span>`;
                 } else if (n.type === 'delete_post') {
                     actionMsg = `${t.notifDeletePost}${snippet ? ':' : '.'}`;
                     if (snippet) previewHTML = `<span class="notif-preview-quote">"${escapeHTML(snippet)}..."</span>`;
@@ -9811,7 +9816,16 @@
             const updatedComments = (postObj.comments || []).filter((_, idx) => idx !== commentIndex);
             await updateDoc(doc(db, "posts", postId), { comments: updatedComments });
 
-            await notifyPostParticipants(postObj, 'delete_comment', snippet, deletedReplyInfo, true);
+            if (deletedComment && deletedComment.authorId && deletedComment.authorId !== currentUserObj.uid) {
+                // Someone else's comment was deleted (by the post owner or admin): tell the comment's author
+                try { await createNotification(deletedComment.authorId, 'delete_your_comment', postId, snippet, deletedComment.text || "", false); } catch (e) { console.log('notify comment author:', e); }
+                // The post owner (if not the one deleting) is told too
+                if (postObj.authorId && postObj.authorId !== currentUserObj.uid && postObj.authorId !== deletedComment.authorId) {
+                    try { await notifyPostParticipants(postObj, 'delete_comment', snippet, deletedReplyInfo, true); } catch (e) {}
+                }
+            } else {
+                await notifyPostParticipants(postObj, 'delete_comment', snippet, deletedReplyInfo, true);
+            }
         };
 
         window.handleCommentLike = async function(postId, commentIndex) {
