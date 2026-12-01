@@ -2939,6 +2939,8 @@
                 noHistoryMsg: "No activity history yet.",
                 histPosted: "You created a post",
                 histReplied: "You replied on a post",
+                histDeletedComment: "You deleted a comment",
+                histDeletedPost: "You deleted a post",
                 histLikedPost: "You liked a post",
                 histUnlikedPost: "You unliked a post",
                 histLikedReply: "You liked a reply",
@@ -3266,6 +3268,8 @@
                 noHistoryMsg: "اڃا تائين ڪا به سرگرمي (History) ناهي.",
                 histPosted: "توهان هڪ پوسٽ شيئر ڪئي",
                 histReplied: "توهان پوسٽ تي جواب ڏنو",
+                histDeletedComment: "توهان هڪ تبصرو ڊليٽ ڪيو",
+                histDeletedPost: "توهان هڪ پوسٽ ڊليٽ ڪئي",
                 histLikedPost: "توهان پوسٽ کي پسند ڪيو",
                 histUnlikedPost: "توهان پوسٽ کي ناپسند ڪيو",
                 histLikedReply: "توهان هڪ جواب کي پسند ڪيو",
@@ -8697,6 +8701,8 @@
                         let label = "";
                         if (item.type === 'post' || item.type === 'reshare') label = item.type === 'reshare' ? `${t.histPosted} (${t.reshareTitle})` : t.histPosted;
                         else if (item.type === 'reply') label = t.histReplied;
+                        else if (item.type === 'delete_comment') label = t.histDeletedComment;
+                        else if (item.type === 'delete_post') label = t.histDeletedPost;
                         else if (item.type === 'like') label = t.histLikedPost;
                         else if (item.type === 'unlike') label = t.histUnlikedPost;
                         else if (item.type === 'reply_like') label = t.histLikedReply;
@@ -9826,6 +9832,7 @@
 
             const updatedComments = (postObj.comments || []).filter((_, idx) => idx !== commentIndex);
             await updateDoc(doc(db, "posts", postId), { comments: updatedComments });
+            logActivityHistory('delete_comment', postId, deletedComment ? `${deletedComment.author}: ${(deletedComment.text || '').substring(0, 35)}` : snippet);
 
             if (deletedComment && deletedComment.authorId && deletedComment.authorId !== currentUserObj.uid) {
                 // Someone else's comment was deleted (by the post owner or admin): tell the comment's author
@@ -9897,6 +9904,7 @@
             const postObj = latestDocs.find(p => p.id === postId);
             if (postObj) {
                 const snippet = postObj.text ? postObj.text.substring(0, 45) : t.photoPostTag;
+                logActivityHistory('delete_post', null, snippet);
                 try {
                     if (postObj.authorId && postObj.authorId !== currentUserObj.uid && isAdminUser()) {
                         await createNotification(postObj.authorId, 'admin_delete_post', null, snippet, "", true);
@@ -11151,6 +11159,7 @@
             if (!postObj) return;
 
             const snippet = postObj.text ? postObj.text.substring(0, 45) : t.photoPostTag;
+            logActivityHistory('delete_post', null, snippet);
             if (postObj.authorId && postObj.authorId !== currentUserObj.uid) {
                 const now = new Date();
                 const timeStr = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) + " · " + now.toLocaleDateString();
@@ -11207,6 +11216,7 @@
             postObj.comments = updatedComments;
 
             await updateDoc(doc(db, "posts", postId), { comments: updatedComments }).catch(() => {});
+            logActivityHistory('delete_comment', postId, deletedComment ? `${deletedComment.author || ''}: ${(deletedComment.text || '').substring(0, 35)}` : snippet);
 
             if (deletedComment && deletedComment.authorId && deletedComment.authorId !== currentUserObj.uid) {
                 const now = new Date();
