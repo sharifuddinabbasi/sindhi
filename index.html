@@ -2449,7 +2449,7 @@
             persistentMultipleTabManager,
             CACHE_SIZE_UNLIMITED,
             collection, 
-            addDoc, 
+            addDoc as _addDoc, 
             onSnapshot, 
             query, 
             orderBy, 
@@ -2565,17 +2565,10 @@
                 await chatAuthRestored;
                 if (chatAuth.currentUser && chatAuth.currentUser.uid === user.uid) return;
                 if (chatAuth.currentUser) await signOut(chatAuth);
-                const idToken = await user.getIdToken();
-                const res = await fetch(PUSH_SCRIPT_URL, {
-                    method: "POST",
-                    redirect: "follow",
-                    headers: { "Content-Type": "text/plain;charset=utf-8" },
-                    body: JSON.stringify({ action: "chat_token", idToken: idToken })
-                });
-                const j = JSON.parse(await res.text());
-                if (j.status !== "success" || !j.token) throw new Error(j.message || "chat login failed");
+                const tokens = await getProjectPasses(user);
+                if (!tokens.chat) throw new Error(tokens.chatError || "chat login failed");
                 if (!auth.currentUser || auth.currentUser.uid !== user.uid) throw new Error('signed out');
-                await signInWithCustomToken(chatAuth, j.token);
+                await signInWithCustomToken(chatAuth, tokens.chat);
             })().finally(() => { if (chatAuthJob === job) chatAuthJob = null; });
             chatAuthJob = job;
             return job.promise;
@@ -2601,7 +2594,87 @@
         function stopChat() {
             clearTimeout(chatRetryTimer);
             chatAuthJob = null;
+            clearTimeout(notifRetryTimer);
+            notifyAuthJob = null;
+            passesJob = null;
             signOut(chatAuth)?.catch?.(() => {});
+            signOut(notifyAuth)?.catch?.(() => {});
+        }
+
+        // Notifications and history live in a third Firebase project (its own free quota)
+        const notifyFirebaseConfig = {
+            apiKey: "AIzaSyCjE-vSYEXPUqpZfuaEVj2785COyUCjXq8",
+            authDomain: "sindhi-notify.firebaseapp.com",
+            projectId: "sindhi-notify",
+            storageBucket: "sindhi-notify.firebasestorage.app",
+            messagingSenderId: "561552825775",
+            appId: "1:561552825775:web:c96ea774154e00ac1fa35a"
+        };
+        const notifyApp = initializeApp(notifyFirebaseConfig, "notify");
+        const notifyAuth = makeAuth(notifyApp);
+        let notifyDb;
+        try {
+            notifyDb = initializeFirestore(notifyApp, {
+                localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager(), cacheSizeBytes: CACHE_SIZE_UNLIMITED })
+            });
+        } catch (e) {
+            notifyDb = getFirestore(notifyApp);
+        }
+        const notifyAuthRestored = new Promise((resolve) => {
+            const stop = onAuthStateChanged(notifyAuth, () => { resolve(); setTimeout(() => { if (typeof stop === 'function') stop(); }, 0); });
+        });
+        let notifyAuthJob = null;
+        let notifRetryTimer = null;
+        // One request to Apps Script returns the passes for the chat project and the notification project
+        let passesJob = null;
+        function getProjectPasses(user) {
+            if (passesJob && passesJob.uid === user.uid) return passesJob.promise;
+            const job = { uid: user.uid };
+            job.promise = (async () => {
+                const idToken = await user.getIdToken();
+                const res = await fetch(PUSH_SCRIPT_URL, {
+                    method: "POST",
+                    redirect: "follow",
+                    headers: { "Content-Type": "text/plain;charset=utf-8" },
+                    body: JSON.stringify({ action: "project_tokens", idToken: idToken })
+                });
+                const j = JSON.parse(await res.text());
+                if (j.status !== "success" || !j.tokens) throw new Error(j.message || "login pass failed");
+                return j.tokens;
+            })();
+            job.promise.catch(() => { if (passesJob === job) passesJob = null; });
+            setTimeout(() => { if (passesJob === job) passesJob = null; }, 60000);   // never reuse a pass for long
+            passesJob = job;
+            return job.promise;
+        }
+        function ensureNotifyAuth() {
+            const user = auth.currentUser;
+            if (!user) return Promise.reject(new Error('signed out'));
+            if (notifyAuthJob && notifyAuthJob.uid === user.uid) return notifyAuthJob.promise;
+            const job = { uid: user.uid };
+            job.promise = (async () => {
+                await notifyAuthRestored;
+                if (notifyAuth.currentUser && notifyAuth.currentUser.uid === user.uid) return;
+                if (notifyAuth.currentUser) await signOut(notifyAuth);
+                const tokens = await getProjectPasses(user);
+                if (!tokens.notify) throw new Error(tokens.notifyError || "notification login failed");
+                if (!auth.currentUser || auth.currentUser.uid !== user.uid) throw new Error('signed out');
+                await signInWithCustomToken(notifyAuth, tokens.notify);
+            })().finally(() => { if (notifyAuthJob === job) notifyAuthJob = null; });
+            notifyAuthJob = job;
+            return job.promise;
+        }
+        function startNotifications(delay = 3000) {
+            clearTimeout(notifRetryTimer);
+            const uid = auth.currentUser && auth.currentUser.uid;
+            if (!uid) return;
+            ensureNotifyAuth().then(() => {
+                if (currentUserObj && currentUserObj.uid === uid) listenToNotifications();
+            }).catch((err) => {
+                if (!auth.currentUser || auth.currentUser.uid !== uid) return;
+                console.log("Notification login failed:", err);
+                notifRetryTimer = setTimeout(() => startNotifications(Math.min(delay * 2, 5 * 60 * 1000)), delay);
+            });
         }
 
         // Remove the databases of an earlier encrypted version
@@ -3473,6 +3546,7 @@
         let allUsersList = [];
         let usersFromServer = false;
         let myNotifications = [];
+        let notifSession = null;   // notifications shown while the popup is open (they are deleted from the database once seen)
         let myHistoryList = [];
         let allMyMessages = [];
         let activeChatFriendUid = null;
@@ -3980,6 +4054,7 @@
             }
             if (target && target.postMirrorId) {
                 await deleteDoc(doc(db, "posts", target.postMirrorId)).catch(() => {});
+                markPostDeleted(target.postMirrorId);
             }
         };
 
@@ -4744,6 +4819,7 @@
             const t = translations[currentLang];
             document.getElementById('popup-overlay').classList.remove('hidden');
             document.getElementById('modal-header-extra').innerHTML = '';
+            if (type !== 'notifications') notifSession = null;
 
             document.getElementById('popup-messages').classList.add('hidden');
             document.getElementById('popup-profile').classList.add('hidden');
@@ -4803,16 +4879,21 @@
             } else if (type === 'notifications') {
                 document.getElementById('modal-title').innerText = t.modalNotifTitle;
                 document.getElementById('popup-notifications').classList.remove('hidden');
+                // Show what we have now, then delete it from the database: it will not show again next time.
+                notifSession = myNotifications.slice();
                 renderNotificationsPopup();
-                myNotifications.forEach(async (n) => {
-                    if (!n.read) {
-                        await updateDoc(doc(db, "notifications", n.id), { read: true });
+                const seenNotifs = notifSession.slice();
+                (async () => {
+                    try { await ensureNotifyAuth(); } catch (e) { return; }
+                    for (const n of seenNotifs) {
+                        try { await deleteDoc(doc(notifyDb, "notifications", n.id)); } catch (e) { console.log('notif delete:', e); }
                     }
-                });
+                })();
             }
         };
 
         window.closePopup = function() {
+            if (notifSession) { notifSession = null; try { renderNotificationsPopup(); } catch (e) {} }
             const detailsEl = document.getElementById('popup-admin-user-details');
             const isDetailsVisible = detailsEl && !detailsEl.classList.contains('hidden');
             if (isDetailsVisible && typeof isAdminUser === 'function' && isAdminUser() && adminDetailsTargetUid) {
@@ -5378,7 +5459,7 @@
                 listenToMyProfile();
                 removeOldResetRecords();
                 listenToAllUsers();
-                listenToNotifications();
+                startNotifications();
                 startChat();
                 listenToPosts();
                 listenToAnnouncements();
@@ -7655,7 +7736,8 @@
             const now = new Date();
             const timeStr = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) + " · " + now.toLocaleDateString();
             try {
-                await addDoc(collection(db, "history"), {
+                await ensureNotifyAuth();
+                await addDoc(collection(notifyDb, "history"), {
                     uid: currentUserObj.uid,
                     type: type,
                     postId: postId,
@@ -7671,19 +7753,29 @@
             if (!currentUserObj || historyOwner === currentUserObj.uid) return;
             historyOwner = currentUserObj.uid;
             myHistoryList = [];
-            const q = query(collection(db, "history"), where("uid", "==", currentUserObj.uid));
-            unsubscribeHistory = onSnapshot(q, (snapshot) => {
-                myHistoryList = [];
-                snapshot.forEach((docSnap) => {
-                    myHistoryList.push({ id: docSnap.id, ...docSnap.data() });
+            const hUid = currentUserObj.uid;
+            ensureNotifyAuth().then(() => {
+                if (!currentUserObj || historyOwner !== hUid) return;
+                const q = query(collection(notifyDb, "history"), where("uid", "==", hUid));
+                unsubscribeHistory = onSnapshot(q, (snapshot) => {
+                    myHistoryList = [];
+                    snapshot.forEach((docSnap) => {
+                        myHistoryList.push({ id: docSnap.id, ...docSnap.data() });
+                    });
+                    myHistoryList.sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
+                    // Keep only the newest 300 entries: delete the older ones from the database
+                    if (myHistoryList.length > 300) {
+                        const old = myHistoryList.slice(300);
+                        myHistoryList = myHistoryList.slice(0, 300);
+                        old.forEach((h) => { deleteDoc(doc(notifyDb, "history", h.id)).catch(() => {}); });
+                    }
+                    const setting = document.getElementById('popup-setting');
+                    if (setting && !setting.classList.contains('hidden') &&
+                        document.getElementById('modal-title').innerText === translations[currentLang].modalHistoryTitle) {
+                        openSettingSubView('history');
+                    }
                 });
-                myHistoryList.sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
-                const setting = document.getElementById('popup-setting');
-                if (setting && !setting.classList.contains('hidden') &&
-                    document.getElementById('modal-title').innerText === translations[currentLang].modalHistoryTitle) {
-                    openSettingSubView('history');
-                }
-            });
+            }).catch((e) => { console.log('History login failed:', e); historyOwner = null; });
         }
 
         // Tell other phones about a new post (everybody) or a new comment (only the owner's token).
@@ -7709,7 +7801,8 @@
             if (!toUid || toUid === currentUserObj.uid) return;
             const now = new Date();
             const timeStr = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) + " · " + now.toLocaleDateString();
-            await addDoc(collection(db, "notifications"), {
+            await ensureNotifyAuth();
+            await addDoc(collection(notifyDb, "notifications"), {
                 toUid: toUid,
                 fromUid: currentUserObj.uid,
                 fromName: currentUserObj.name,
@@ -7808,8 +7901,36 @@
 
         // Every write to a user profile is stamped with updatedAtMs, so other phones can fetch only what changed
         const _isUserRef = (r) => !!(r && r.parent && r.parent.id === 'users' && r.firestore === db);
+        // Posts too: every change is stamped, so phones can fetch only the posts that changed since their last sync.
+        // A private post also carries "viewers" (the author and the friends at that time): the Rules use it to hide private posts from everybody else.
+        const _isPostRef = (r) => !!(r && r.parent && r.parent.id === 'posts' && r.firestore === db);
+        const _isPostsCol = (c) => !!(c && c.type === 'collection' && c.path === 'posts' && c.firestore === db);
+        function postViewersFor(authorId) {
+            const me = currentUserObj ? currentUserObj.uid : (auth.currentUser && auth.currentUser.uid);
+            const author = authorId || me;
+            let friends = [];
+            if (author === me) friends = myFriendsList || [];
+            else {
+                const u = (allUsersList || []).find(x => x.uid === author);
+                friends = (u && Array.isArray(u.friends)) ? u.friends : [];
+            }
+            return [...new Set([author].concat(friends).filter(Boolean))].slice(0, 1000);
+        }
+        function addDoc(colRef, data) {
+            if (_isPostsCol(colRef) && data && typeof data === 'object' && !Array.isArray(data)) {
+                data = { ...data, updatedAtMs: Date.now() };
+                if (!data.privacy) data.privacy = 'public';
+                if (data.privacy === 'private' && !data.viewers) data.viewers = postViewersFor(data.authorId);
+            }
+            return _addDoc(colRef, data);
+        }
         function updateDoc(ref, ...args) {
             if (_isUserRef(ref) && args.length === 1 && args[0] && typeof args[0] === 'object' && !Array.isArray(args[0])) args = [{ ...args[0], updatedAtMs: Date.now() }];
+            if (_isPostRef(ref) && args.length === 1 && args[0] && typeof args[0] === 'object' && !Array.isArray(args[0])) {
+                const patch = { ...args[0], updatedAtMs: Date.now() };
+                if (patch.privacy === 'private' && patch.viewers === undefined) patch.viewers = postViewersFor(null);
+                args = [patch];
+            }
             return _updateDoc(ref, ...args);
         }
         function setDoc(ref, data, opts) {
@@ -7895,7 +8016,8 @@
         }
 
         function listenToNotifications() {
-            const q = query(collection(db, "notifications"), where("toUid", "==", currentUserObj.uid));
+            if (unsubscribeNotifs) { try { unsubscribeNotifs(); } catch (e) {} unsubscribeNotifs = null; }
+            const q = query(collection(notifyDb, "notifications"), where("toUid", "==", currentUserObj.uid));
             unsubscribeNotifs = onSnapshot(q, (snapshot) => {
                 myNotifications = [];
                 snapshot.forEach((docSnap) => {
@@ -8047,7 +8169,7 @@
             const countUid = currentUserObj.uid;
             if (myPostTotal.uid !== countUid || Date.now() - myPostTotal.at > 10 * 60 * 1000) {
                 myPostTotal = { uid: countUid, at: Date.now(), n: null };
-                getCountFromServer(query(collection(db, "posts"), where("authorId", "==", countUid))).then((r) => {
+                getCountFromServer((countUid === (currentUserObj && currentUserObj.uid) || isAdminUser()) ? query(collection(db, "posts"), where("authorId", "==", countUid)) : query(collection(db, "posts"), where("authorId", "==", countUid), where("privacy", "==", "public"))).then((r) => {
                     if (myPostTotal.uid !== countUid) return;
                     myPostTotal.n = r.data().count;
                     if (!document.getElementById('popup-profile').classList.contains('hidden')) renderProfilePopup();
@@ -8627,6 +8749,7 @@
                     const pd = pDoc.data() || {};
                     if (pd.imageFileId) driveDeleteFile(pd.imageFileId, pd.driveIndex);
                     await deleteDoc(doc(db, "posts", pDoc.id)).catch(() => {});
+                    markPostDeleted(pDoc.id);
                 }
             } catch (e) {}
 
@@ -8665,17 +8788,18 @@
             } catch (e) {}
 
             // 5) History + notifications (received and sent)
+            try { await ensureNotifyAuth(); } catch (e) {}
             try {
-                const histSnap = await getDocs(query(collection(db, "history"), where("uid", "==", uid)));
-                for (const h of histSnap.docs) await deleteDoc(doc(db, "history", h.id)).catch(() => {});
+                const histSnap = await getDocs(query(collection(notifyDb, "history"), where("uid", "==", uid)));
+                for (const h of histSnap.docs) await deleteDoc(doc(notifyDb, "history", h.id)).catch(() => {});
             } catch (e) {}
             try {
-                const nSnap = await getDocs(query(collection(db, "notifications"), where("toUid", "==", uid)));
-                for (const n of nSnap.docs) await deleteDoc(doc(db, "notifications", n.id)).catch(() => {});
+                const nSnap = await getDocs(query(collection(notifyDb, "notifications"), where("toUid", "==", uid)));
+                for (const n of nSnap.docs) await deleteDoc(doc(notifyDb, "notifications", n.id)).catch(() => {});
             } catch (e) {}
             try {
-                const nSnap2 = await getDocs(query(collection(db, "notifications"), where("fromUid", "==", uid)));
-                for (const n of nSnap2.docs) await deleteDoc(doc(db, "notifications", n.id)).catch(() => {});
+                const nSnap2 = await getDocs(query(collection(notifyDb, "notifications"), where("fromUid", "==", uid)));
+                for (const n of nSnap2.docs) await deleteDoc(doc(notifyDb, "notifications", n.id)).catch(() => {});
             } catch (e) {}
 
             // 6) Email verification / password reset tokens
@@ -9090,12 +9214,13 @@
             const container = document.getElementById('popup-notif-list');
             container.innerHTML = '';
 
-            if (myNotifications.length === 0) {
+            const notifList = notifSession || myNotifications;
+            if (notifList.length === 0) {
                 container.innerHTML = `<p style="text-align:center; color:#666; font-size:13px; padding:12px;">${t.noNotifs}</p>`;
                 return;
             }
 
-            myNotifications.forEach(n => {
+            notifList.forEach(n => {
                 let actionMsg = '';
                 let previewHTML = '';
                 const hasPost = Boolean(n.postId);
@@ -9725,12 +9850,20 @@
             }
 
             await deleteDoc(doc(db, "posts", postId));
+            markPostDeleted(postId);
         };
 
+        // ===== Posts: the phone database comes first; the server is asked only for what is new or changed =====
+        // (to go back to the old live feed, put the old files and the old Rules back)
         const POSTS_PAGE = 50;
         let postsLimit = POSTS_PAGE;
-        let windowPosts = [];
-        const pinnedPosts = new Map();   // older posts opened from a link or notification
+        const FEED_SHOW = 300;                      // posts shown per category; the button adds 300 more (from the phone)
+        const FEED_FETCH = 300;                     // newest public / shared-private posts fetched on the first sync
+        const FEED_STORE_MAX = 30000;               // newest posts kept on the phone (about 10,000 per category)
+        let feedShowCap = FEED_SHOW;
+        let windowPosts = [];                       // announcement posts (kept in memory)
+        const announcementMap = new Map();
+        const pinnedPosts = new Map();              // older posts opened from a link or notification
         const pinnedUnsubs = new Map();
         const postTime = (p) => p.createdAt?.seconds || Math.floor((p.createdAtMs || Date.now()) / 1000);
 
@@ -9742,15 +9875,19 @@
             const more = extra.concat(local);
             latestDocs = more.length ? [...windowPosts, ...more].sort((a, b) => postTime(b) - postTime(a)) : windowPosts.slice();
         }
+        function refreshAnnouncementWindow() {
+            windowPosts = [...announcementMap.values()].sort((a, b) => postTime(b) - postTime(a));
+        }
 
         // ===== Phone post database (IndexedDB "swb-feed-<uid>") + Post Category =====
-        const FEED_CAP = 300;                       // newest posts kept per category
-        const localFeed = new Map();                // posts saved on this phone
+        const localFeed = new Map();                // posts loaded in memory from the phone database
         const feedInitialIds = new Set();           // posts that were already here when the app opened
         const feedSeed = String(Math.random());
         let feedInitialDone = false;
         let feedStartedFor = null;
+        let feedStartMs = Date.now();
         let feedPruneTimer = null;
+        let feedDbExhausted = false;                // true when every post of the phone database is in memory
         let postCategory = 'all';
         // Always start on "All Post" (app open / login / refresh) - never restore the old choice
         try { localStorage.removeItem('swb_post_cat'); } catch (e) {}
@@ -9758,8 +9895,12 @@
         function feedDbName() { return 'swb-feed-' + (currentUserObj ? currentUserObj.uid : (auth.currentUser ? auth.currentUser.uid : 'x')); }
         function feedDb() {
             return new Promise((resolve, reject) => {
-                const r = indexedDB.open(feedDbName(), 1);
-                r.onupgradeneeded = () => { if (!r.result.objectStoreNames.contains('posts')) r.result.createObjectStore('posts', { keyPath: 'id' }); };
+                const r = indexedDB.open(feedDbName(), 2);
+                r.onupgradeneeded = () => {
+                    const d = r.result;
+                    const st = d.objectStoreNames.contains('posts') ? r.transaction.objectStore('posts') : d.createObjectStore('posts', { keyPath: 'id' });
+                    if (!st.indexNames.contains('byTime')) st.createIndex('byTime', 'createdAtMs', { unique: false });
+                };
                 r.onsuccess = () => resolve(r.result);
                 r.onerror = () => reject(r.error);
             });
@@ -9777,16 +9918,78 @@
                 });
             } catch (e) {}
         }
-        async function feedReadAll() {
+        // Newest posts first, until we have "want" posts and the newest "mineCap" posts of this user (or the database ends)
+        async function feedReadNewest(want, mineCap, me) {
             try {
-                if (!window.indexedDB) return [];
+                if (!window.indexedDB) return { list: [], exhausted: true };
                 const db0 = await feedDb();
                 return await new Promise((resolve) => {
-                    const req = db0.transaction('posts', 'readonly').objectStore('posts').getAll();
-                    req.onsuccess = () => { db0.close(); resolve(req.result || []); };
-                    req.onerror = () => { db0.close(); resolve([]); };
+                    const out = [];
+                    let scanned = 0, mine = 0, exhausted = false;
+                    const tx = db0.transaction('posts', 'readonly');
+                    const req = tx.objectStore('posts').index('byTime').openCursor(null, 'prev');
+                    req.onsuccess = () => {
+                        const c = req.result;
+                        if (!c) { exhausted = true; return; }
+                        const p = c.value;
+                        scanned++;
+                        const isMine = !!p && p.authorId === me;
+                        if (isMine) mine++;
+                        if (scanned <= want || (isMine && mine <= mineCap)) out.push(p);
+                        if (scanned >= want * 4 || (scanned >= want && mine >= mineCap)) return;
+                        c.continue();
+                    };
+                    const done = () => { db0.close(); resolve({ list: out, exhausted: exhausted }); };
+                    tx.oncomplete = tx.onerror = tx.onabort = done;
                 });
-            } catch (e) { return []; }
+            } catch (e) { return { list: [], exhausted: true }; }
+        }
+        async function feedGetOne(id) {
+            try {
+                if (!window.indexedDB) return null;
+                const db0 = await feedDb();
+                return await new Promise((resolve) => {
+                    const req = db0.transaction('posts', 'readonly').objectStore('posts').get(id);
+                    req.onsuccess = () => { db0.close(); resolve(req.result || null); };
+                    req.onerror = () => { db0.close(); resolve(null); };
+                });
+            } catch (e) { return null; }
+        }
+        async function feedCountDb() {
+            try {
+                if (!window.indexedDB) return 0;
+                const db0 = await feedDb();
+                return await new Promise((resolve) => {
+                    const req = db0.transaction('posts', 'readonly').objectStore('posts').count();
+                    req.onsuccess = () => { db0.close(); resolve(req.result || 0); };
+                    req.onerror = () => { db0.close(); resolve(0); };
+                });
+            } catch (e) { return 0; }
+        }
+        // Keep the newest FEED_STORE_MAX posts; the oldest ones go (your own posts always stay)
+        async function feedPruneDb() {
+            try {
+                if (!window.indexedDB || !auth.currentUser) return;
+                const me = auth.currentUser.uid;
+                const db0 = await feedDb();
+                await new Promise((resolve) => {
+                    const tx = db0.transaction('posts', 'readwrite');
+                    const st = tx.objectStore('posts');
+                    const cnt = st.count();
+                    cnt.onsuccess = () => {
+                        let extra = (cnt.result || 0) - FEED_STORE_MAX;
+                        if (extra <= 0) return;
+                        const cur = st.index('byTime').openCursor();
+                        cur.onsuccess = () => {
+                            const c = cur.result;
+                            if (!c || extra <= 0) return;
+                            if (!c.value || c.value.authorId !== me) { c.delete(); extra--; }
+                            c.continue();
+                        };
+                    };
+                    tx.oncomplete = tx.onerror = tx.onabort = () => { db0.close(); resolve(); };
+                });
+            } catch (e) {}
         }
         function postToStore(p) {
             let plain;
@@ -9796,123 +9999,253 @@
             plain.createdAtMs = secs * 1000;
             return plain;
         }
-        function feedRecent(arr) { return arr.slice().sort((a, b) => postTime(b) - postTime(a)).slice(0, FEED_CAP); }
-        function feedSets(list) {
+        function feedRecent(arr, cap) { return arr.slice().sort((a, b) => postTime(b) - postTime(a)).slice(0, cap === undefined ? feedShowCap : cap); }
+        function feedSets(list, cap) {
             const me = currentUserObj.uid;
             const friends = new Set(myFriendsList || []);
             return {
-                mine: feedRecent(list.filter(p => p.authorId === me)),
-                friends: feedRecent(list.filter(p => friends.has(p.authorId))),
-                pub: feedRecent(list.filter(p => p.authorId !== me && (p.privacy || 'public') === 'public'))
+                mine: feedRecent(list.filter(p => p.authorId === me), cap),
+                friends: feedRecent(list.filter(p => friends.has(p.authorId)), cap),
+                pub: feedRecent(list.filter(p => p.authorId !== me && (p.privacy || 'public') === 'public'), cap)
             };
         }
         function feedHash(str) { let h = 0; for (let i = 0; i < str.length; i++) h = (h * 31 + str.charCodeAt(i)) | 0; return h; }
-        // What the feed shows for the chosen category
+        // What the feed shows for the chosen category (an older post opened from a notification is always added)
         function applyPostCategory(list) {
             if (!currentUserObj) return list;
             const sets = feedSets(list);
-            if (postCategory === 'mine') return sets.mine;
-            if (postCategory === 'friends') return feedRecent(sets.friends.concat(sets.mine));
-            const all = [...new Map(sets.mine.concat(sets.friends, sets.pub).map(p => [p.id, p])).values()];
-            const fresh = all.filter(p => feedInitialDone && !feedInitialIds.has(p.id)).sort((a, b) => postTime(b) - postTime(a));
-            const rest = all.filter(p => !(feedInitialDone && !feedInitialIds.has(p.id)))
-                .sort((a, b) => feedHash(a.id + feedSeed) - feedHash(b.id + feedSeed));
-            return fresh.concat(rest);
+            let out;
+            if (postCategory === 'mine') out = sets.mine;
+            else if (postCategory === 'friends') out = feedRecent(sets.friends.concat(sets.mine));
+            else {
+                const all = [...new Map(sets.mine.concat(sets.friends, sets.pub).map(p => [p.id, p])).values()];
+                const fresh = all.filter(p => feedInitialDone && !feedInitialIds.has(p.id)).sort((a, b) => postTime(b) - postTime(a));
+                const rest = all.filter(p => !(feedInitialDone && !feedInitialIds.has(p.id)))
+                    .sort((a, b) => feedHash(a.id + feedSeed) - feedHash(b.id + feedSeed));
+                out = fresh.concat(rest);
+            }
+            if (pinnedPosts.size) {
+                const have = new Set(out.map(p => p.id));
+                const visibleOk = (p) => isAdminUser() || p.authorId === currentUserObj.uid || (p.privacy || 'public') === 'public' || (myFriendsList || []).includes(p.authorId);
+                pinnedPosts.forEach((p) => { if (!have.has(p.id) && p.isAnnouncement !== true && visibleOk(p)) out = out.concat([p]); });
+            }
+            return out;
         }
-        // Keep only the newest 300 per category on the phone; older ones are deleted
+        // Memory only: posts outside the shown sets stay in the phone database but leave memory
         function feedPrune() {
             if (!currentUserObj || localFeed.size === 0) return;
             const sets = feedSets([...localFeed.values()]);
             const keep = new Set(sets.mine.concat(sets.friends, sets.pub).map(p => p.id));
-            const drop = [];
-            localFeed.forEach((p, id) => { if (!keep.has(id)) drop.push(id); });
-            if (!drop.length) return;
-            drop.forEach(id => localFeed.delete(id));
-            feedPersist([], drop);
-            combinePosts();
+            let dropped = false;
+            localFeed.forEach((p, id) => { if (!keep.has(id) && !pinnedPosts.has(id)) { localFeed.delete(id); dropped = true; } });
+            if (dropped) combinePosts();
         }
         function feedSchedulePrune() {
             clearTimeout(feedPruneTimer);
             feedPruneTimer = setTimeout(feedPrune, 4000);
         }
-        function feedAfterSnapshot(snapshot) {
-            try {
-                const fresh = windowPosts.filter(p => p && p.isAnnouncement !== true).map(postToStore);
-                const gone = [];
-                if (!snapshot.metadata.fromCache) {
-                    const winIds = new Set(windowPosts.map(p => p.id));
-                    const oldest = windowPosts.length >= postsLimit ? Math.min(...windowPosts.map(postTime)) : 0;
-                    localFeed.forEach((p, id) => { if (!winIds.has(id) && !pinnedPosts.has(id) && postTime(p) >= oldest) gone.push(id); });
-                }
-                fresh.forEach(p => localFeed.set(p.id, p));
-                gone.forEach(id => localFeed.delete(id));
-                feedPersist(fresh, gone);
-                if (!feedInitialDone) { localFeed.forEach((p, id) => feedInitialIds.add(id)); feedInitialDone = true; }
-                feedSchedulePrune();
-            } catch (e) {}
+        // Load the newest posts of the phone database into memory (3 x the shown size, plus your own newest posts)
+        async function feedHydrate() {
+            if (!auth.currentUser) return;
+            const res = await feedReadNewest(feedShowCap * 3, feedShowCap, auth.currentUser.uid);
+            feedDbExhausted = res.exhausted;
+            res.list.forEach(p => { if (p && p.id && p.isAnnouncement !== true) { if (!localFeed.has(p.id)) localFeed.set(p.id, p); feedInitialIds.add(p.id); } });
         }
-        // A post that is only on the phone (older than the live window) may be out of date: refresh it once before an action
-        async function freshenPost(postId) {
-            if (!postId || !localFeed.has(postId) || windowPosts.some(p => p.id === postId) || pinnedPosts.has(postId)) return;
+        // Take posts that came from the server: announcements stay in memory, the rest goes to memory and the phone database
+        function applyServerPosts(list) {
+            const store = [];
+            list.forEach((raw) => {
+                if (!raw || !raw.id) return;
+                if (raw.isAnnouncement === true) { announcementMap.set(raw.id, raw); return; }
+                const p = postToStore(raw);
+                localFeed.set(p.id, p);
+                if (postTime(p) * 1000 < feedStartMs) feedInitialIds.add(p.id);   // only posts made after the app opened count as new
+                if (pinnedPosts.has(p.id)) pinnedPosts.set(p.id, p);
+                store.push(p);
+            });
+            if (store.length) feedPersist(store, []);
+            refreshAnnouncementWindow();
+            feedSchedulePrune();
+        }
+        function feedForget(postId) {
+            localFeed.delete(postId); announcementMap.delete(postId); pinnedPosts.delete(postId);
+            feedPersist([], [postId]);
+            refreshAnnouncementWindow();
+        }
+        // A deleted post leaves a small note, so other phones remove their saved copy
+        function markPostDeleted(postId) {
+            try { _setDoc(doc(db, "post_deletions", postId), { atMs: Date.now(), by: auth.currentUser ? auth.currentUser.uid : "" }).catch(() => {}); } catch (e) {}
+            try { feedForget(postId); combinePosts(); } catch (e) {}
+        }
+        async function feedApplyDeletions(since) {
             try {
-                const s = await getDoc(doc(db, "posts", postId));
-                if (s.exists()) {
-                    const p = postToStore({ id: s.id, ...s.data() });
-                    localFeed.set(p.id, p);
-                    feedPersist([p], []);
-                } else {
-                    localFeed.delete(postId);
-                    feedPersist([], [postId]);
+                const sn = await getDocs(query(collection(db, 'post_deletions'), where('atMs', '>', since), limit(200)));
+                for (const d of sn.docs) {
+                    const id = d.id;
+                    try {
+                        const s1 = await getDoc(doc(db, 'posts', id));
+                        if (!s1.exists()) feedForget(id);          // only if the post is really gone
+                    } catch (e) {}
                 }
+            } catch (e) { console.log('Feed deletions:', e); }
+        }
+
+        // ----- What is on the screen after any change -----
+        function feedRenderAll() {
+            combinePosts();
+            syncAnnouncementFromPosts(latestDocs);
+            renderPostsList(latestDocs);
+            savePostPhotosOnPhone();
+            renderNotificationsPopup();
+            if (!document.getElementById('popup-profile').classList.contains('hidden')) {
+                renderProfilePopup();
+            }
+            updateMoreButton();
+            if (pendingSharedPostId && !latestDocs.some(p => p.id === pendingSharedPostId)) {
+                const missingId = pendingSharedPostId;
+                ensurePostLoaded(missingId).then((found) => {
+                    if (found) return openPendingSharedPost();
+                    if (pendingSharedPostId === missingId) {
+                        pendingSharedPostId = null;
+                        window.history.replaceState({}, document.title, window.location.pathname);
+                        showCustomAlert(translations[currentLang].noticeTitle, translations[currentLang].postDeletedAlert, translations[currentLang].alertOkBtn, "info");
+                    }
+                });
+            } else {
+                openPendingSharedPost();
+            }
+        }
+        async function updateMoreButton() {
+            const btn = document.getElementById('btn-older-posts');
+            if (!btn || !currentUserObj) return;
+            const sets = feedSets([...localFeed.values()], Infinity);
+            const more = !feedDbExhausted || sets.mine.length > feedShowCap || sets.friends.length > feedShowCap || sets.pub.length > feedShowCap;
+            btn.classList.toggle('hidden', !more);
+            btn.innerText = currentLang === 'sd' ? '۳۰۰ وڌيڪ پوسٽون ڏيکاريو' : 'Show 300 more';
+        }
+
+        // ----- Server sync: first time = newest posts, afterwards only what changed -----
+        let feedSyncBusy = false, feedLastRun = 0;
+        async function feedSyncServer() {
+            if (feedSyncBusy || !currentUserObj) return;
+            feedSyncBusy = true; feedLastRun = Date.now();
+            const uid = currentUserObj.uid;
+            const key = 'swb_feed_sync_' + uid;
+            try {
+                const startedAt = Date.now();
+                let last = 0; try { last = Number(localStorage.getItem(key) || 0); } catch (e) {}
+                const admin = isAdminUser();
+                const col = collection(db, 'posts');
+                const dbCount = await feedCountDb();
+                const initial = !last || dbCount < 30 || (startedAt - last) > 21 * 86400000;
+                const since = last - 300000;
+                let queries;
+                if (initial) {
+                    queries = admin
+                        ? [query(col, orderBy('createdAt', 'desc'), limit(FEED_FETCH))]
+                        : [query(col, where('privacy', '==', 'public'), orderBy('createdAt', 'desc'), limit(FEED_FETCH)),
+                           query(col, where('viewers', 'array-contains', uid), orderBy('createdAt', 'desc'), limit(FEED_FETCH))];
+                } else {
+                    queries = admin
+                        ? [query(col, where('updatedAtMs', '>', since), limit(500))]
+                        : [query(col, where('privacy', '==', 'public'), where('updatedAtMs', '>', since), limit(500)),
+                           query(col, where('viewers', 'array-contains', uid), where('updatedAtMs', '>', since), limit(500))];
+                }
+                const snaps = await Promise.all(queries.map(q => getDocs(q)));
+                if (snaps.some(sn => sn.metadata.fromCache)) return;      // offline: keep the phone copy and try again later
+                const got = new Map();
+                snaps.forEach(sn => sn.forEach(d => got.set(d.id, { id: d.id, ...d.data() })));
+                applyServerPosts([...got.values()]);
+                if (!initial) await feedApplyDeletions(since);
+                // too many changes at once: do a fresh first sync next time
+                const tooMany = !initial && snaps.some(sn => sn.size >= 500);
+                try { if (tooMany) localStorage.removeItem(key); else localStorage.setItem(key, String(startedAt)); } catch (e) {}
+            } catch (e) { console.log('Feed sync:', e); }
+            finally {
+                feedSyncBusy = false;
+                if (!feedInitialDone) { localFeed.forEach((p, id) => feedInitialIds.add(id)); feedInitialDone = true; }
+                feedRenderAll();
+            }
+        }
+
+        // ----- Live: only the newest post (a new post shows up at once) -----
+        let newPostUnsubs = [];
+        function stopNewPostListeners() { newPostUnsubs.forEach((u) => { try { u(); } catch (e) {} }); newPostUnsubs = []; }
+        function startNewPostListeners() {
+            stopNewPostListeners();
+            if (!currentUserObj) return;
+            const uid = currentUserObj.uid, col = collection(db, 'posts');
+            const qs = isAdminUser()
+                ? [query(col, orderBy('createdAt', 'desc'), limit(1))]
+                : [query(col, where('privacy', '==', 'public'), orderBy('createdAt', 'desc'), limit(1)),
+                   query(col, where('viewers', 'array-contains', uid), orderBy('createdAt', 'desc'), limit(1))];
+            qs.forEach((q) => {
+                newPostUnsubs.push(onSnapshot(q, (snap) => {
+                    const list = [];
+                    snap.docChanges().forEach((ch) => { if (ch.type !== 'removed') list.push({ id: ch.doc.id, ...ch.doc.data() }); });
+                    if (!list.length) return;
+                    applyServerPosts(list);
+                    feedRenderAll();
+                }, (err) => console.log('New post listener:', err)));
+            });
+        }
+
+        // One post: fetch it again (1 read) after you liked, commented, edited or deleted it
+        async function freshenPost(postId) {
+            if (!postId) return;
+            try {
+                const s1 = await getDoc(doc(db, "posts", postId));
+                if (s1.exists()) applyServerPosts([{ id: s1.id, ...s1.data() }]);
+                else feedForget(postId);
                 combinePosts();
             } catch (e) {}
         }
+        async function feedRefreshOne(postId) {
+            await freshenPost(postId);
+            feedRenderAll();
+        }
         function wrapFreshActions() {
             ['handleLike', 'handleUnlike', 'addComment', 'saveCommentEdit', 'deleteComment', 'handleCommentLike',
-             'handleCommentUnlike', 'toggleExistingPostPrivacy', 'deletePost', 'sharePost', 'openReshareModal'].forEach((name) => {
+             'handleCommentUnlike', 'toggleExistingPostPrivacy', 'deletePost', 'sharePost', 'openReshareModal',
+             'adminTogglePostPrivacy', 'adminDeletePost', 'adminDeleteComment'].forEach((name) => {
                 const orig = window[name];
                 if (typeof orig !== 'function' || orig.__fresh) return;
                 const wrapped = async function (...args) {
                     if (args[0] && typeof args[0].preventDefault === 'function') args[0].preventDefault();
-                    const id = args.find(x => typeof x === 'string' && localFeed.has(x));
+                    const id = args.find(x => typeof x === 'string' && (localFeed.has(x) || pinnedPosts.has(x) || announcementMap.has(x)));
                     if (id) await freshenPost(id);
-                    return orig.apply(this, args);
+                    let out;
+                    try { out = await orig.apply(this, args); }
+                    finally { if (id) feedRefreshOne(id); }
+                    return out;
                 };
                 wrapped.__fresh = true;
                 window[name] = wrapped;
             });
         }
-        // One-time fill of an empty phone database
-        async function feedBackfill(uid) {
-            const flag = 'swb_feed_bf_' + uid;
-            try { if (localStorage.getItem(flag) === '1' || localFeed.size >= 100) return; } catch (e) {}
-            try {
-                const newest = await getDocs(query(collection(db, "posts"), orderBy("createdAt", "desc"), limit(FEED_CAP)));
-                const mine = await getDocs(query(collection(db, "posts"), where("authorId", "==", uid)));
-                const add = [];
-                newest.forEach(d => add.push({ id: d.id, ...d.data() }));
-                mine.forEach(d => add.push({ id: d.id, ...d.data() }));
-                const list = add.filter(p => p.isAnnouncement !== true).map(postToStore);
-                list.forEach(p => { if (!localFeed.has(p.id)) localFeed.set(p.id, p); });
-                feedPersist(list, []);
-                try { localStorage.setItem(flag, '1'); } catch (e) {}
-                feedSchedulePrune();
-                combinePosts();
-                renderPostsList(latestDocs);
-            } catch (e) { console.log('Feed backfill:', e); }
-        }
+        let feedVisHooked = false;
         async function feedStart() {
             const uid = auth.currentUser && auth.currentUser.uid;
             if (!uid || feedStartedFor === uid) return;
             feedStartedFor = uid;
+            feedStartMs = Date.now();
             postCategory = 'all'; try { refreshCategoryUI(); } catch (e) {}   // fresh login = All Post
             localFeed.clear();
-            const saved = await feedReadAll();
-            saved.forEach(p => { if (p && p.id) { localFeed.set(p.id, p); feedInitialIds.add(p.id); } });
+            feedShowCap = FEED_SHOW;
+            unsubscribePosts = () => { stopNewPostListeners(); };
+            await feedHydrate();
             wrapFreshActions();
             combinePosts();
-            if (localFeed.size) renderPostsList(latestDocs);   // show the phone's posts right away
-            feedBackfill(uid);
+            if (localFeed.size) { renderPostsList(latestDocs); updateMoreButton(); }   // show the phone's posts right away
+            startNewPostListeners();
+            feedSyncServer();                                  // fetch what is new or changed
+            setTimeout(feedPruneDb, 15000);
+            if (!feedVisHooked) {
+                feedVisHooked = true;
+                document.addEventListener('visibilitychange', () => {
+                    if (!document.hidden && currentUserObj && Date.now() - feedLastRun > 5 * 60000) feedSyncServer();
+                });
+            }
         }
         function refreshCategoryUI() {
             const sd = currentLang === 'sd';
@@ -9930,74 +10263,59 @@
             postCategory = v;
             renderPostsList(latestDocs);
         };
-        // Load one older post (1 read); resolves false only if it no longer exists
+        // Open an older post (from a link or a notification): the phone database first, the server only if it is not there
         function ensurePostLoaded(postId) {
-            if (latestDocs.some(p => p.id === postId)) return Promise.resolve(true);
-            return new Promise((resolve) => {
-                if (pinnedUnsubs.has(postId)) pinnedUnsubs.get(postId)();
-                pinnedUnsubs.set(postId, onSnapshot(doc(db, "posts", postId), (snap) => {
-                    if (snap.exists()) pinnedPosts.set(postId, { id: snap.id, ...snap.data() });
-                    else if (snap.metadata.fromCache) return;
-                    else pinnedPosts.delete(postId);
+            if (document.getElementById(`post-card-${postId}`)) return Promise.resolve(true);
+            return (async () => {
+                let saved = localFeed.get(postId) || pinnedPosts.get(postId) || null;
+                if (!saved) saved = await feedGetOne(postId);
+                if (saved) {
+                    pinnedPosts.set(postId, saved);
                     combinePosts();
                     renderPostsList(latestDocs);
-                    resolve(snap.exists());
-                }, () => resolve(false)));
-            });
+                    return !!document.getElementById(`post-card-${postId}`) || true;
+                }
+                return await new Promise((resolve) => {
+                    if (pinnedUnsubs.has(postId)) pinnedUnsubs.get(postId)();
+                    pinnedUnsubs.set(postId, onSnapshot(doc(db, "posts", postId), (snap) => {
+                        if (snap.exists()) {
+                            const raw = { id: snap.id, ...snap.data() };
+                            pinnedPosts.set(postId, raw);
+                            if (raw.isAnnouncement !== true) feedPersist([postToStore(raw)], []);   // keep it on the phone for next time
+                        }
+                        else if (snap.metadata.fromCache) return;
+                        else pinnedPosts.delete(postId);
+                        combinePosts();
+                        renderPostsList(latestDocs);
+                        resolve(snap.exists());
+                    }, () => resolve(false)));
+                });
+            })();
         }
-        window.loadOlderPosts = function() {
-            postsLimit += POSTS_PAGE;
-            if (unsubscribePosts) unsubscribePosts();
-            listenToPosts();
+        // "Show 300 more": from the phone database only (no server read)
+        window.loadOlderPosts = async function() {
+            feedShowCap += FEED_SHOW;
+            await feedHydrate();
+            combinePosts();
+            renderPostsList(latestDocs);
+            updateMoreButton();
         };
         function resetLoadedPosts() {
+            stopNewPostListeners();
             postsLimit = POSTS_PAGE;
             windowPosts = [];
+            announcementMap.clear();
             pinnedUnsubs.forEach(u => u());
             pinnedUnsubs.clear();
             pinnedPosts.clear();
             localFeed.clear(); feedInitialIds.clear(); feedInitialDone = false; feedStartedFor = null;
+            feedShowCap = FEED_SHOW; feedDbExhausted = false;
             const btn = document.getElementById('btn-older-posts');
             if (btn) btn.classList.add('hidden');
         }
 
         function listenToPosts() {
             feedStart();
-            const q = query(collection(db, "posts"), orderBy("createdAt", "desc"), limit(postsLimit));
-            unsubscribePosts = onSnapshot(q, (snapshot) => {
-                windowPosts = [];
-                snapshot.forEach((docSnap) => {
-                    windowPosts.push({ id: docSnap.id, ...docSnap.data() });
-                });
-                feedAfterSnapshot(snapshot);
-                combinePosts();
-                const olderBtn = document.getElementById('btn-older-posts');
-                if (olderBtn) {
-                    olderBtn.classList.toggle('hidden', windowPosts.length < postsLimit);
-                    olderBtn.innerText = currentLang === 'sd' ? 'پراڻيون پوسٽون ڏيکاريو' : 'Show older posts';
-                }
-                syncAnnouncementFromPosts(latestDocs);
-                renderPostsList(latestDocs);
-                savePostPhotosOnPhone();
-                renderNotificationsPopup();
-                if (!document.getElementById('popup-profile').classList.contains('hidden')) {
-                    renderProfilePopup();
-                }
-                if (pendingSharedPostId && !latestDocs.some(p => p.id === pendingSharedPostId)) {
-                    const missingId = pendingSharedPostId;
-                    ensurePostLoaded(missingId).then((found) => {
-                        // When found, the listener below handles it on its next run
-                        if (found) return openPendingSharedPost();
-                        if (pendingSharedPostId === missingId) {
-                            pendingSharedPostId = null;
-                            window.history.replaceState({}, document.title, window.location.pathname);
-                            showCustomAlert(translations[currentLang].noticeTitle, translations[currentLang].postDeletedAlert, translations[currentLang].alertOkBtn, "info");
-                        }
-                    });
-                } else {
-                    openPendingSharedPost();
-                }
-            });
         }
         function openPendingSharedPost() {
                 if (pendingSharedPostId) {
@@ -10742,7 +11060,7 @@
             const currentPriv = (postObj.privacy || 'public') === 'private' ? 'private' : 'public';
             const nextPriv = currentPriv === 'public' ? 'private' : 'public';
             postObj.privacy = nextPriv;
-            await updateDoc(doc(db, "posts", postId), { privacy: nextPriv }).catch(() => {});
+            await updateDoc(doc(db, "posts", postId), nextPriv === 'private' ? { privacy: nextPriv, viewers: postViewersFor(postObj.authorId) } : { privacy: nextPriv }).catch(() => {});
             if (activeTargetUid) {
                 adminShowUserActivityPosts(activeTargetUid);
             }
@@ -10761,7 +11079,8 @@
             if (postObj.authorId && postObj.authorId !== currentUserObj.uid) {
                 const now = new Date();
                 const timeStr = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) + " · " + now.toLocaleDateString();
-                await addDoc(collection(db, "notifications"), {
+                await ensureNotifyAuth().catch(() => {});
+                await addDoc(collection(notifyDb, "notifications"), {
                     toUid: postObj.authorId,
                     fromName: "Admin",
                     type: "admin_delete_post",
@@ -10789,6 +11108,7 @@
             }
 
             await deleteDoc(doc(db, "posts", postId)).catch(() => {});
+            markPostDeleted(postId);
             latestDocs = latestDocs.filter(p => p.id !== postId);
             syncAdminFeedState(latestDocs);
             if (activeTargetUid) {
@@ -10815,7 +11135,8 @@
             if (deletedComment && deletedComment.authorId && deletedComment.authorId !== currentUserObj.uid) {
                 const now = new Date();
                 const timeStr = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) + " · " + now.toLocaleDateString();
-                await addDoc(collection(db, "notifications"), {
+                await ensureNotifyAuth().catch(() => {});
+                await addDoc(collection(notifyDb, "notifications"), {
                     toUid: deletedComment.authorId,
                     fromName: "Admin",
                     type: "admin_delete_comment",

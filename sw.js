@@ -1,7 +1,7 @@
 importScripts("https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js");
 importScripts("https://www.gstatic.com/firebasejs/10.8.0/firebase-messaging-compat.js");
 
-const CACHE_NAME = "sindhi-world-book-v153";
+const CACHE_NAME = "sindhi-world-book-v154";
 const LIBS = "swb-libs"; // Firebase code + fonts: kept across versions so the app opens offline
 const LIB_URLS = [
   "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js",
@@ -38,12 +38,16 @@ async function isSignedOut() {
 }
 
 // ---- Silent post copy: save the new post in the phone database (IndexedDB), no visible notification ----
-const FEED_HARD_LIMIT = 900;
+const FEED_HARD_LIMIT = 30000;   // newest posts kept on the phone (about 10,000 per category)
 
 function openFeedDb(uid) {
   return new Promise((resolve, reject) => {
-    const r = indexedDB.open("swb-feed-" + uid, 1);
-    r.onupgradeneeded = () => { if (!r.result.objectStoreNames.contains("posts")) r.result.createObjectStore("posts", { keyPath: "id" }); };
+    const r = indexedDB.open("swb-feed-" + uid, 2);
+    r.onupgradeneeded = () => {
+      const d = r.result;
+      const st = d.objectStoreNames.contains("posts") ? r.transaction.objectStore("posts") : d.createObjectStore("posts", { keyPath: "id" });
+      if (!st.indexNames.contains("byTime")) st.createIndex("byTime", "createdAtMs", { unique: false });
+    };
     r.onsuccess = () => resolve(r.result);
     r.onerror = () => reject(r.error);
   });
@@ -55,13 +59,19 @@ async function storePostOnPhone(uid, post) {
     const tx = db.transaction("posts", "readwrite");
     const st = tx.objectStore("posts");
     st.put(post);
-    const all = st.getAll();
-    all.onsuccess = () => {
-      const list = all.result || [];
-      if (list.length > FEED_HARD_LIMIT) {
-        list.sort((a, b) => (a.createdAtMs || 0) - (b.createdAtMs || 0));
-        for (let i = 0; i < list.length - FEED_HARD_LIMIT; i++) st.delete(list[i].id);
-      }
+    const cnt = st.count();
+    cnt.onsuccess = () => {
+      let extra = (cnt.result || 0) - FEED_HARD_LIMIT;
+      if (extra <= 0) return;
+      // oldest first: delete only the overflow
+      const cur = st.index("byTime").openKeyCursor();
+      cur.onsuccess = () => {
+        const c = cur.result;
+        if (!c || extra <= 0) return;
+        st.delete(c.primaryKey);
+        extra--;
+        c.continue();
+      };
     };
     tx.oncomplete = tx.onerror = tx.onabort = () => { db.close(); resolve(); };
   });
@@ -87,7 +97,8 @@ async function savePostFromPush(data) {
       timeText: data.timeText || "",
       likes: [], unlikes: [], comments: [], edited: false,
       createdAt: { seconds: secs, nanoseconds: 0 },
-      createdAtMs: secs * 1000
+      createdAtMs: secs * 1000,
+      updatedAtMs: secs * 1000
     };
     try { await storePostOnPhone(myUid, post); } catch (e) {}
     // Save the photo on the phone too
