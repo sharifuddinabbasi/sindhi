@@ -2529,7 +2529,8 @@
         let db;
         try {
             db = initializeFirestore(app, {
-                localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager(), cacheSizeBytes: CACHE_SIZE_UNLIMITED })
+                localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager(), cacheSizeBytes: CACHE_SIZE_UNLIMITED }),
+                ...(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform() ? { experimentalForceLongPolling: true } : {})
             });
         } catch (e) {
             db = getFirestore(app);
@@ -2548,7 +2549,8 @@
         let chatDb;
         try {
             chatDb = initializeFirestore(chatApp, {
-                localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager(), cacheSizeBytes: CACHE_SIZE_UNLIMITED })
+                localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager(), cacheSizeBytes: CACHE_SIZE_UNLIMITED }),
+                ...(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform() ? { experimentalForceLongPolling: true } : {})
             });
         } catch (e) {
             chatDb = getFirestore(chatApp);
@@ -2617,7 +2619,8 @@
         let notifyDb;
         try {
             notifyDb = initializeFirestore(notifyApp, {
-                localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager(), cacheSizeBytes: CACHE_SIZE_UNLIMITED })
+                localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager(), cacheSizeBytes: CACHE_SIZE_UNLIMITED }),
+                ...(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform() ? { experimentalForceLongPolling: true } : {})
             });
         } catch (e) {
             notifyDb = getFirestore(notifyApp);
@@ -2708,6 +2711,59 @@
                 }).catch(() => {});
             } catch (e) {}
         }
+        // All push tokens of a user (phone app + browser app can both be signed in): newest 4, no duplicates
+        function allPushTokens(u) {
+            if (!u) return [];
+            const list = Array.isArray(u.fcmTokens) ? u.fcmTokens.filter(Boolean) : [];
+            if (u.lastFcmToken && !list.includes(u.lastFcmToken)) list.push(u.lastFcmToken);
+            return list.slice(-4);
+        }
+        // ---- Native Android app (Capacitor): push via the PushNotifications plugin ----
+        const isNativeApp = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+        let nativePushReady = false;
+        let nativePushUid = null;
+        async function registerNativePush(uid) {
+            nativePushUid = uid;
+            try {
+                const PN = window.Capacitor.Plugins && window.Capacitor.Plugins.PushNotifications;
+                if (!PN) return;
+                if (!nativePushReady) {
+                    nativePushReady = true;
+                    try { await PN.createChannel({ id: 'default', name: 'Sindhi World Book', importance: 5, visibility: 1, vibration: true }); } catch (e) {}
+                    await PN.addListener('registration', (t) => {
+                        if (t && t.value && nativePushUid) {
+                            try { localStorage.setItem('swb_native_token', t.value); } catch (e) {}
+                            saveFcmToken(nativePushUid, t.value);
+                        }
+                    });
+                    await PN.addListener('registrationError', (e) => console.log('Native push error:', e));
+                    // App is open: mark chat message as delivered (same as the web version)
+                    await PN.addListener('pushNotificationReceived', (n) => {
+                        const msgId = n && n.data && n.data.msgId;
+                        if (msgId && currentUserObj && n.data.type !== 'post') {
+                            updateDoc(doc(chatDb, "messages", msgId), { delivered: true, deliveredAt: Date.now() }).catch(() => {});
+                        }
+                    });
+                    // Notification tapped: open the post or the chat
+                    await PN.addListener('pushNotificationActionPerformed', (a) => {
+                        const d = (a && a.notification && a.notification.data) || {};
+                        if (d.type === 'post' && d.postId) {
+                            pendingSharedPostId = d.postId;
+                            try { Promise.resolve(ensurePostLoaded(d.postId)).then(() => openPendingSharedPost()); } catch (e) {}
+                        } else if (d.msgId) {
+                            pendingOpenMsgId = d.msgId;
+                            handlePendingOpenMsg();
+                        }
+                    });
+                }
+                let perm = await PN.checkPermissions();
+                if (perm.receive === 'prompt' || perm.receive === 'prompt-with-rationale') perm = await PN.requestPermissions();
+                if (perm.receive !== 'granted') return;
+                await PN.register();
+            } catch (err) {
+                console.log('Native push setup error:', err);
+            }
+        }
         // On logout: stop push for this phone (remove token from the user's profile + delete the token on the device)
         async function unregisterFcmPushToken(uid) {
             // Never let logout hang (e.g. when the phone is offline): give up waiting after 3 seconds
@@ -2715,9 +2771,18 @@
             if (uid) { try { localStorage.removeItem('swb_fcm_' + uid); } catch (e) {} }
             if (uid) await wait(updateDoc(doc(db, "users", uid), { fcmTokens: [], lastFcmToken: null }));
             if (messaging) await wait(deleteToken(messaging));
+            if (isNativeApp) {
+                try {
+                    const nt = localStorage.getItem('swb_native_token');
+                    if (nt) await wait(fetch(PUSH_SCRIPT_URL, { method: "POST", redirect: "follow", headers: { "Content-Type": "text/plain;charset=utf-8" },
+                        body: JSON.stringify({ action: "topic_subscribe", token: nt, subscribe: false }) }));
+                    if (uid) localStorage.removeItem('swb_topic_' + uid);
+                } catch (e) {}
+            }
         }
 
         async function registerFcmPushToken(uid) {
+            if (isNativeApp) return registerNativePush(uid);
             if (!messaging || !("Notification" in window) || !("serviceWorker" in navigator)) return;
             try {
                 const perm = await Notification.requestPermission();
@@ -2727,12 +2792,35 @@
                     vapidKey: FCM_VAPID_KEY,
                     serviceWorkerRegistration: swReg
                 });
+                await saveFcmToken(uid, token);
+            } catch (err) {
+                console.log("FCM token error:", err);
+            }
+        }
+        async function saveFcmToken(uid, token) {
+            try {
                 const tokenKey = 'swb_fcm_' + uid;
                 let last = {};
                 try { last = JSON.parse(localStorage.getItem(tokenKey)) || {}; } catch (e) {}
-                if (token && (last.token !== token || Date.now() - last.at > 12 * 60 * 60 * 1000)) {
+                let needWrite = !!token && (last.token !== token || Date.now() - last.at > 12 * 60 * 60 * 1000);
+                if (token && !needWrite) {
+                    // Self-heal: if another phone/app replaced our token in the profile, put it back
+                    try {
+                        const chk = await getDoc(doc(db, "users", uid));
+                        const cd = chk.exists() ? chk.data() : {};
+                        const cl = Array.isArray(cd.fcmTokens) ? cd.fcmTokens : [];
+                        if (!cl.includes(token) || cd.lastFcmToken !== token) needWrite = true;
+                    } catch (e) {}
+                }
+                if (token && needWrite) {
+                    let oldTokens = [];
+                    try {
+                        const meSnap = await getDoc(doc(db, "users", uid));
+                        if (meSnap.exists() && Array.isArray(meSnap.data().fcmTokens)) oldTokens = meSnap.data().fcmTokens.filter(Boolean);
+                    } catch (e) {}
+                    const newTokens = oldTokens.filter(t => t !== token).concat([token]).slice(-4);
                     await updateDoc(doc(db, "users", uid), {
-                        fcmTokens: [token],
+                        fcmTokens: newTokens,
                         lastFcmToken: token
                     }).catch(() => {});
                     // This phone now belongs to this user: remove the same token from any other account (e.g. an old logout)
@@ -4364,6 +4452,7 @@
         let deferredInstallPrompt = null;
 
         function isAppAlreadyInstalled() {
+            if (window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()) return true;
             return window.matchMedia('(display-mode: standalone)').matches ||
                    window.navigator.standalone === true ||
                    localStorage.getItem('sb_pwa_installed') === 'true';
@@ -6213,7 +6302,7 @@
             // Send Push Service ping & check response immediately at call time
             let pushOk = false;
             const rData = allUsersList.find(u => u.uid === activeChatFriendUid);
-            const rawTokens = rData?.lastFcmToken ? [rData.lastFcmToken] : (Array.isArray(rData?.fcmTokens) ? rData.fcmTokens.slice(-1) : []);
+            const rawTokens = allPushTokens(rData);
             if (rawTokens.length > 0) {
                 auth.currentUser.getIdToken().then(idToken => fetch(PUSH_SCRIPT_URL, {
                     method: "POST",
@@ -7727,9 +7816,7 @@
                 if (PUSH_SCRIPT_URL && PUSH_SCRIPT_URL.startsWith("https://")) {
                     const rData = allUsersList.find(u => u.uid === toUid);   // already live in memory
                     if (rData) {
-                        const rawTokens = rData.lastFcmToken
-                            ? [rData.lastFcmToken]
-                            : (Array.isArray(rData.fcmTokens) ? rData.fcmTokens.slice(-1) : []);
+                        const rawTokens = allPushTokens(rData);
                         if (rawTokens.length > 0) {
                             fetch(PUSH_SCRIPT_URL, {
                                 method: "POST",
@@ -7756,7 +7843,17 @@
                                 savePush(short);
                                 // Dead token (app reinstalled / logged out): remove it so the receiver gets a fresh one on next login
                                 if (/UNREGISTERED|NOT_FOUND|Device unregistered/i.test(String(txt))) {
-                                    updateDoc(doc(db, "users", toUid), { fcmTokens: [], lastFcmToken: null }).catch(() => {});
+                                    let deadList = null;
+                                    try {
+                                        const pj = JSON.parse(txt);
+                                        if (Array.isArray(pj.results)) deadList = pj.results.filter(r => r && r.token && /UNREGISTERED|NOT_FOUND|Device unregistered/i.test(String(r.body || ""))).map(r => r.token);
+                                    } catch (e) {}
+                                    if (deadList && deadList.length) {
+                                        const keep = allPushTokens(rData).filter(t => !deadList.includes(t));
+                                        updateDoc(doc(db, "users", toUid), { fcmTokens: keep, lastFcmToken: keep.length ? keep[keep.length - 1] : null }).catch(() => {});
+                                    } else {
+                                        updateDoc(doc(db, "users", toUid), { fcmTokens: [], lastFcmToken: null }).catch(() => {});
+                                    }
                                 }
                                 try {
                                     const parsed = JSON.parse(txt);
@@ -9743,9 +9840,8 @@
                     if (isPub) {
                         sendPostPush('post', docRef.id, imageUrl, text || "", null, meta);
                     } else {
-                        const friendTokens = (myFriendsList || [])
-                            .map(fid => { const fu = allUsersList.find(x => x.uid === fid); return fu && fu.lastFcmToken; })
-                            .filter(Boolean);
+                        const friendTokens = [].concat(...(myFriendsList || [])
+                            .map(fid => allPushTokens(allUsersList.find(x => x.uid === fid))));
                         if (friendTokens.length) sendPostPush('post', docRef.id, imageUrl, text || "", friendTokens, meta);
                     }
                 } catch (e) {}
