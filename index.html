@@ -6810,8 +6810,12 @@
         window.swbResumeCalls = function() {
             try {
                 if (!currentUserObj || callState.active) return;
-                if (unsubscribeIncomingCalls) { try { unsubscribeIncomingCalls(); } catch (e) {} unsubscribeIncomingCalls = null; }
-                listenToIncomingCalls();
+                // Only after the chat project login is ready, otherwise Firestore answers "permission-denied"
+                ensureChatAuth().then(() => {
+                    if (!currentUserObj || callState.active) return;
+                    if (unsubscribeIncomingCalls) { try { unsubscribeIncomingCalls(); } catch (e) {} unsubscribeIncomingCalls = null; }
+                    listenToIncomingCalls();
+                }).catch(() => {});
             } catch (e) {}
         };
         document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') window.swbResumeCalls(); });
