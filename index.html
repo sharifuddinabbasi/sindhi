@@ -486,6 +486,9 @@
             animation: popIn 0.18s ease-out;
         }
 
+        /* Profile / Friends / Search / Setting popups open at the same level as the dropdown menu (below the header) */
+        #popup-overlay { padding-top: var(--popup-top, 93px); }
+
         @keyframes popIn {
             from { transform: translateY(-10px); opacity: 0; }
             to { transform: translateY(0); opacity: 1; }
@@ -5304,6 +5307,10 @@
 
         window.openPopup = async function(type) {
             const t = translations[currentLang];
+            try {
+                const hd = document.querySelector('header');
+                if (hd) document.getElementById('popup-overlay').style.setProperty('--popup-top', Math.max(0, Math.round(hd.getBoundingClientRect().bottom) - 4) + 'px');
+            } catch (e) {}
             document.getElementById('popup-overlay').classList.remove('hidden');
             document.getElementById('modal-header-extra').innerHTML = '';
             if (type !== 'notifications') notifSession = null;
