@@ -8369,6 +8369,41 @@
             }
         }
 
+        let friendsVerifyBusy = false, friendsFullSyncDone = false, friendsRepairDone = false;
+        async function verifyMissingFriends(missing) {
+            if (friendsVerifyBusy || !missing.length || !currentUserObj) return;
+            friendsVerifyBusy = true;
+            try {
+                const gone = [];
+                for (const fUid of missing) {
+                    try {
+                        const snap = await getDoc(doc(db, "users", fUid));
+                        if (!snap.exists() || (snap.data() || {}).deleted === true) gone.push(fUid);
+                    } catch (e) { return; } // can't be sure -> change nothing
+                }
+                if (gone.length) {
+                    await updateDoc(doc(db, "users", currentUserObj.uid), { friends: arrayRemove(...gone) }).catch(() => {});
+                } else if (!friendsFullSyncDone) {
+                    friendsFullSyncDone = true; // friends exist, our local users copy is just incomplete: reload it fully
+                    syncUsers(true);
+                }
+            } finally { friendsVerifyBusy = false; }
+        }
+        // Friendship is stored on both sides. If my list lost people, take them back from the other side's list.
+        async function repairFriendsFromOthers() {
+            try {
+                const me = currentUserObj.uid;
+                const snap = await getDocs(query(collection(db, "users"), where("friends", "array-contains", me)));
+                const found = [];
+                snap.forEach((d) => {
+                    const u = d.data() || {};
+                    const uid = u.uid || d.id;
+                    if (uid !== me && u.deleted !== true && !myFriendsList.includes(uid)) found.push(uid);
+                });
+                if (found.length) await updateDoc(doc(db, "users", me), { friends: arrayUnion(...found) });
+            } catch (e) { console.log("friends repair:", e); }
+        }
+
         function listenToMyProfile() {
             unsubscribeMyProfile = onSnapshot(doc(db, "users", currentUserObj.uid), async (docSnap) => {
                 if (docSnap.exists()) {
@@ -8396,6 +8431,7 @@
                     myFriendsPrivacy = data.friendsPrivacy || 'public';
                     myFriendsList = data.friends || [];
                     incomingRequests = data.friendRequests || [];
+                    if (!friendsRepairDone) { friendsRepairDone = true; repairFriendsFromOthers(); }
 
                     document.getElementById('dropdown-friends-count').innerText = myFriendsList.length;
 
@@ -9020,9 +9056,9 @@
                 allUsersList.some(u => u.uid === fUid && u.deleted !== true)
             );
             if (usersFromServer && activeFriendsList.length !== myFriendsList.length && currentUserObj?.uid) {
-                myFriendsList = activeFriendsList;
-                document.getElementById('dropdown-friends-count').innerText = myFriendsList.length;
-                updateDoc(doc(db, "users", currentUserObj.uid), { friends: activeFriendsList }).catch(() => {});
+                // NEVER shorten the friends list just because the local users copy is incomplete.
+                // Only remove a friend after checking the server: the profile must be gone or deleted.
+                verifyMissingFriends(myFriendsList.filter(fUid => !activeFriendsList.includes(fUid)));
             }
             const myFriendsData = allUsersList.filter(u => activeFriendsList.includes(u.uid));
 
