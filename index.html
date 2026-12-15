@@ -3109,6 +3109,10 @@
                     pendingSharedPostId = ev.data.postId;
                     try { Promise.resolve(ensurePostLoaded(ev.data.postId)).then(() => openPendingSharedPost()); } catch (e) {}
                 }
+                if (ev.data && ev.data.type === 'OPEN_CALL') {
+                    // Call notification tapped in the browser: re-check ringing calls so the call screen opens
+                    try { window.swbResumeCalls && window.swbResumeCalls(); setTimeout(() => window.swbResumeCalls && window.swbResumeCalls(), 1500); } catch (e) {}
+                }
                 if (ev.data && ev.data.type === 'OPEN_CHAT') {
                     pendingOpenMsgId = ev.data.msgId || 'none';
                     handlePendingOpenMsg();
