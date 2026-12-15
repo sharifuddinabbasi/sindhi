@@ -37,6 +37,8 @@
 
         html {
             scroll-behavior: smooth;
+            -webkit-text-size-adjust: 100%;
+            text-size-adjust: 100%;
         }
 
         body {
@@ -48,6 +50,8 @@
             background-size: 40px 40px;
             color: var(--text-dark);
             overflow-x: hidden;
+            -webkit-text-size-adjust: 100%;
+            text-size-adjust: 100%;
         }
 
         html[lang="sd"] body,
@@ -1734,21 +1738,129 @@
             text-align: center;
             white-space: normal;
             font-family: 'IndoPakQuran', 'Amiri Quran', 'Scheherazade New', 'Noto Naskh Arabic', serif;
-            font-size: 27px;
-            line-height: 2.7;
+            font-size: var(--ar-quran-fs, 30px);
+            line-height: var(--ar-quran-lh, 53px);
+            -webkit-text-size-adjust: 100%;
+            text-size-adjust: 100%;
             font-weight: 400;
-            word-spacing: 0.2em;
+            word-spacing: 0.1em;
             letter-spacing: 0;
             text-rendering: optimizeLegibility;
             -webkit-font-smoothing: antialiased;
             font-variant-ligatures: common-ligatures;
-            color: #000000;
-            margin: 4px 0 8px;
+            color: #9E6B00;
+            background: #FFFFFF;
+            border: 18px solid #D4AF37;
+            padding: 12px 4px;
+            box-shadow: 0 4px 12px rgba(184, 134, 11, 0.14);
+            margin: 6px -14px 12px;
+            -webkit-user-select: none;
+            user-select: none;
+            -webkit-touch-callout: none;
+            cursor: pointer;
+            border-image-source: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHdpZHRoPSc5MCcgaGVpZ2h0PSc5MCcgdmlld0JveD0nMCAwIDkwIDkwJz4gPGRlZnM+IDxwYXR0ZXJuIGlkPSdwMycgd2lkdGg9JzEwJyBoZWlnaHQ9JzEwJyBwYXR0ZXJuVW5pdHM9J3VzZXJTcGFjZU9uVXNlJz4gPHBhdGggZD0nTTUgMSBMOSA1IEw1IDkgTDEgNSBaJyBmaWxsPSdub25lJyBzdHJva2U9JyNDNTk2MUMnIHN0cm9rZS13aWR0aD0nMS4zJy8+IDxjaXJjbGUgY3g9JzUnIGN5PSc1JyByPScxLjQnIGZpbGw9JyM5RTZGMDAnLz4gPGNpcmNsZSBjeD0nMCcgY3k9JzAnIHI9JzEuMicgZmlsbD0nI0Q0QUYzNycvPiA8Y2lyY2xlIGN4PScxMCcgY3k9JzAnIHI9JzEuMicgZmlsbD0nI0Q0QUYzNycvPiA8Y2lyY2xlIGN4PScwJyBjeT0nMTAnIHI9JzEuMicgZmlsbD0nI0Q0QUYzNycvPiA8Y2lyY2xlIGN4PScxMCcgY3k9JzEwJyByPScxLjInIGZpbGw9JyNENEFGMzcnLz4gPC9wYXR0ZXJuPiA8L2RlZnM+IDxyZWN0IHg9JzEnIHk9JzEnIHdpZHRoPSc4OCcgaGVpZ2h0PSc4OCcgZmlsbD0ndXJsKCNwMyknIHN0cm9rZT0nI0E2N0MwMCcgc3Ryb2tlLXdpZHRoPScxLjUnLz4gPHJlY3QgeD0nMTUnIHk9JzE1JyB3aWR0aD0nNjAnIGhlaWdodD0nNjAnIGZpbGw9JyNGRkZERjcnIHN0cm9rZT0nI0I4ODYwQicgc3Ryb2tlLXdpZHRoPScyLjInLz4gPHJlY3QgeD0nMTknIHk9JzE5JyB3aWR0aD0nNTInIGhlaWdodD0nNTInIGZpbGw9J25vbmUnIHN0cm9rZT0nI0UwQjg0Qycgc3Ryb2tlLXdpZHRoPScxLjInLz4gPC9zdmc+"); border-image-slice: 24; border-image-repeat: round;
+        }
+        .post-content .ar-quran .ar-3d-txt {
+            display: block;
+            color: #9E6B00;
+            filter: url(#ar-gold-3d);
+            -webkit-filter: url(#ar-gold-3d);
+        }
+        .post-content .ar-quran.has-mehrab {
+            position: relative;
+            border: none;
+            border-image: none;
+            background: transparent;
+            box-shadow: none;
+            padding: 40px 18px 28px;
+        }
+        .post-content .ar-quran.has-mehrab .ar-frame-svg {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 0;
+            filter: drop-shadow(0 4px 10px rgba(184, 134, 11, 0.16));
+        }
+        .post-content .ar-quran.has-mehrab .ar-mehrab-head,
+        .post-content .ar-quran.has-mehrab > .ar-3d-txt,
+        .post-content .ar-quran.has-mehrab > .ar-tr-txt,
+        .post-content .ar-quran.has-mehrab > .ar-hawala {
+            position: relative;
+            z-index: 1;
+        }
+        .post-content .ar-quran .ar-mehrab-head {
+            display: block;
+            margin: 0 auto 10px;
+            padding-bottom: 6px;
+        }
+        .post-content .ar-quran .ar-bismillah {
+            display: block;
+            font-size: 17px;
+            line-height: 29px;
+            margin: 0;
+        }
+        .post-content .ar-tr-bar {
+            display: flex;
+            align-items: center;
+            justify-content: flex-start;
+            gap: 6px;
+            margin: 0 0 4px 0;
+            direction: ltr;
+        }
+        .post-content .ar-tr-lbl {
+            font-size: 11.5px;
+            font-weight: 700;
+            color: var(--ajrak-blue);
+        }
+        .post-content .ar-tr-select {
+            background: #FFFFFF;
+            color: var(--ajrak-blue);
+            border: 1.5px solid var(--ajrak-gold);
+            border-radius: 14px;
+            padding: 2px 8px;
+            font-size: 12px;
+            font-weight: 700;
+            outline: none;
+            cursor: pointer;
+        }
+        .post-content .ar-tr-select:focus {
+            border-color: var(--ajrak-red);
+        }
+        .post-content .ar-quran .ar-tr-txt {
+            display: block;
+            font-family: 'Noto Naskh Arabic', 'Segoe UI', Tahoma, sans-serif;
+            font-size: 14px;
+            line-height: 24px;
+            font-weight: 600;
+            color: #7A4F00;
+            filter: none;
+            -webkit-filter: none;
+            margin-top: 8px;
+            padding: 0;
+            text-align: center;
+            white-space: pre-wrap;
+        }
+        .post-content .ar-quran .ar-hawala {
+            display: block;
+            font-family: 'Noto Naskh Arabic', 'Segoe UI', Tahoma, sans-serif;
+            font-size: 14px;
+            line-height: 24px;
+            font-weight: 600;
+            color: #7A4F00;
+            filter: none;
+            -webkit-filter: none;
+            margin-top: 8px;
+            text-align: center;
         }
         /* Posts stop (snap) with their top just under the category bar when the feed is scrolled */
                                 .post-content .pl-gap { height: 1.6em; }
         .post-content .pl-rtl { text-align: right; }
         .post-content .pl { direction: ltr; text-align: left; unicode-bidi: plaintext; }
+        .post-content .pl-tr-sd { color: #1B7A2B; font-weight: 700; font-size: 16px; }
+        .post-content .pl-tr-ur { color: #0B57D0; font-weight: 700; font-size: 16px; }
+        .post-content .pl-tr-en { color: #C62828; font-weight: 700; font-size: 16px; }
         .post-time { unicode-bidi: plaintext; text-align: start; }
 
         .post-content {
@@ -1976,6 +2088,44 @@
     </style>
 </head>
 <body>
+    <svg width="0" height="0" style="position:absolute;width:0;height:0;overflow:hidden;pointer-events:none;" aria-hidden="true">
+        <defs>
+            <filter id="ar-gold-3d" x="-6%" y="-12%" width="112%" height="130%" color-interpolation-filters="sRGB">
+                <!-- Crisp 3D drop shadow -->
+                <feGaussianBlur in="SourceAlpha" stdDeviation="1.0" result="shadowBlur"/>
+                <feOffset in="shadowBlur" dx="0" dy="2.6" result="shadowOff"/>
+                <feFlood flood-color="#2B1800" flood-opacity="0.32" result="shadowCol"/>
+                <feComposite in="shadowCol" in2="shadowOff" operator="in" result="dropShadow"/>
+
+                <!-- Sharp 3D extruded depth -->
+                <feOffset in="SourceAlpha" dx="0" dy="1.6" result="ext2"/>
+                <feFlood flood-color="#4E2F00" result="ext2Col"/>
+                <feComposite in="ext2Col" in2="ext2" operator="in" result="extrude2"/>
+
+                <feOffset in="SourceAlpha" dx="0" dy="0.8" result="ext1"/>
+                <feFlood flood-color="#7A4F00" result="ext1Col"/>
+                <feComposite in="ext1Col" in2="ext1" operator="in" result="extrude1"/>
+
+                <!-- Subtle metallic gold bevel highlight (keeps text sharp) -->
+                <feGaussianBlur in="SourceAlpha" stdDeviation="0.45" result="bevelBlur"/>
+                <feSpecularLighting in="bevelBlur" surfaceScale="1.8" specularConstant="0.55" specularExponent="28" lighting-color="#FFF2B2" result="specLight">
+                    <feDistantLight azimuth="235" elevation="55"/>
+                </feSpecularLighting>
+                <feComposite in="specLight" in2="SourceAlpha" operator="in" result="specClip"/>
+
+                <!-- Combine crisp gold face + subtle shine -->
+                <feComposite in="SourceGraphic" in2="specClip" operator="arithmetic" k1="0" k2="1" k3="0.45" k4="0" result="litGold"/>
+
+                <!-- Merge all layers cleanly -->
+                <feMerge>
+                    <feMergeNode in="dropShadow"/>
+                    <feMergeNode in="extrude2"/>
+                    <feMergeNode in="extrude1"/>
+                    <feMergeNode in="litGold"/>
+                </feMerge>
+            </filter>
+        </defs>
+    </svg>
 
     <script>
         // Keep the Post Category bar glued right under the sticky header (header height can change)
@@ -1984,8 +2134,24 @@
                 var h = document.querySelector('header');
                 if (h) document.documentElement.style.setProperty('--swb-header-h', (h.getBoundingClientRect().height - 1) + 'px');
             }
+            function normalizeWebViewTextScale() {
+                try {
+                    var probe = document.createElement('div');
+                    probe.style.cssText = 'position:fixed;left:-9999px;top:-9999px;visibility:hidden;font-size:100px;line-height:1;-webkit-text-size-adjust:100%;text-size-adjust:100%;';
+                    probe.textContent = 'M';
+                    document.body.appendChild(probe);
+                    var actual = parseFloat(getComputedStyle(probe).fontSize) || 100;
+                    probe.remove();
+                    if (actual > 102 && actual < 300) {
+                        var ratio = 100 / actual;
+                        document.documentElement.style.setProperty('--ar-quran-fs', (30 * ratio).toFixed(2) + 'px');
+                        document.documentElement.style.setProperty('--ar-quran-lh', (53 * ratio).toFixed(2) + 'px');
+                    }
+                } catch (e) {}
+            }
             document.addEventListener('DOMContentLoaded', function () {
                 setH();
+                normalizeWebViewTextScale();
                 var h = document.querySelector('header');
                 if (h && window.ResizeObserver) new ResizeObserver(setH).observe(h);
                 window.addEventListener('resize', setH);
@@ -2047,7 +2213,7 @@
                 </div>
             </div>
 
-            <button id="btn-install-app" class="btn-install-app" onclick="triggerPwaInstall()">
+            <button id="btn-install-app" class="btn-install-app hidden" style="display:none !important;" onclick="triggerPwaInstall()">
                 <svg viewBox="0 0 24 24"><path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/></svg>
                 <span id="install-app-label">Install App</span>
             </button>
@@ -2479,6 +2645,11 @@
         } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-messaging.js";
 
         window.__swbModuleLoaded = true;
+        function isDeviceOnline() {
+            if (window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()) return true;
+            return navigator.onLine !== false;
+        }
+
         const DRIVE_URLS = [
             "https://script.google.com/macros/s/AKfycbyQZISldGyttphX2f31WoaxT1Yp0d-os7--AV3IRYFzTe_Z5tEtqYUB5nHaTK941Y1v/exec"
         ];
@@ -2529,7 +2700,8 @@
         let db;
         try {
             db = initializeFirestore(app, {
-                localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager(), cacheSizeBytes: CACHE_SIZE_UNLIMITED })
+                localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager(), cacheSizeBytes: CACHE_SIZE_UNLIMITED }),
+                ...(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform() ? { experimentalForceLongPolling: true } : {})
             });
         } catch (e) {
             db = getFirestore(app);
@@ -2548,7 +2720,8 @@
         let chatDb;
         try {
             chatDb = initializeFirestore(chatApp, {
-                localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager(), cacheSizeBytes: CACHE_SIZE_UNLIMITED })
+                localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager(), cacheSizeBytes: CACHE_SIZE_UNLIMITED }),
+                ...(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform() ? { experimentalForceLongPolling: true } : {})
             });
         } catch (e) {
             chatDb = getFirestore(chatApp);
@@ -2617,7 +2790,8 @@
         let notifyDb;
         try {
             notifyDb = initializeFirestore(notifyApp, {
-                localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager(), cacheSizeBytes: CACHE_SIZE_UNLIMITED })
+                localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager(), cacheSizeBytes: CACHE_SIZE_UNLIMITED }),
+                ...(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform() ? { experimentalForceLongPolling: true } : {})
             });
         } catch (e) {
             notifyDb = getFirestore(notifyApp);
@@ -2708,6 +2882,64 @@
                 }).catch(() => {});
             } catch (e) {}
         }
+        // All push tokens of a user (phone app + browser app can both be signed in): newest 4, no duplicates
+        function allPushTokens(u) {
+            if (!u) return [];
+            const list = Array.isArray(u.fcmTokens) ? u.fcmTokens.filter(Boolean) : [];
+            if (u.lastFcmToken && !list.includes(u.lastFcmToken)) list.push(u.lastFcmToken);
+            return list.slice(-4);
+        }
+        // ---- Native Android app (Capacitor): push via the PushNotifications plugin ----
+        const isNativeApp = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+        let nativePushReady = false;
+        let nativePushUid = null;
+        async function registerNativePush(uid) {
+            nativePushUid = uid;
+            try {
+                const PN = window.Capacitor.Plugins && window.Capacitor.Plugins.PushNotifications;
+                if (!PN) return;
+                if (!nativePushReady) {
+                    nativePushReady = true;
+                    try { await PN.createChannel({ id: 'default', name: 'Sindhi World Book', importance: 5, visibility: 1, vibration: true }); } catch (e) {}
+                    await PN.addListener('registration', (t) => {
+                        if (t && t.value && nativePushUid) {
+                            try { localStorage.setItem('swb_native_token', t.value); } catch (e) {}
+                            saveFcmToken(nativePushUid, t.value);
+                        }
+                    });
+                    await PN.addListener('registrationError', (e) => console.log('Native push error:', e));
+                    // App is open: mark chat message as delivered (same as the web version)
+                    await PN.addListener('pushNotificationReceived', (n) => {
+                        const msgId = n && n.data && n.data.msgId;
+                        if (msgId && currentUserObj && n.data.type !== 'post') {
+                            updateDoc(doc(chatDb, "messages", msgId), { delivered: true, deliveredAt: Date.now() }).catch(() => {});
+                        }
+                    });
+                    // Notification tapped: open the post or the chat
+                    await PN.addListener('pushNotificationActionPerformed', (a) => {
+                        const d = (a && a.notification && a.notification.data) || {};
+                        if (d.callId || /voice call|video call/i.test(String((a.notification && (a.notification.body || a.notification.title)) || ''))) {
+                            // Incoming-call notification tapped: restart the call listener so the call screen opens
+                            try { window.swbResumeCalls && window.swbResumeCalls(); setTimeout(() => window.swbResumeCalls && window.swbResumeCalls(), 1500); } catch (e) {}
+                            return;
+                        }
+                        if (d.type === 'post' && d.postId) {
+                            pendingSharedPostId = d.postId;
+                            try { Promise.resolve(ensurePostLoaded(d.postId)).then(() => openPendingSharedPost()); } catch (e) {}
+                        } else if (d.msgId) {
+                            pendingOpenMsgId = d.msgId;
+                            handlePendingOpenMsg();
+                        }
+                    });
+                }
+                let perm = await PN.checkPermissions();
+                if (perm.receive === 'prompt' || perm.receive === 'prompt-with-rationale') perm = await PN.requestPermissions();
+                if (perm.receive !== 'granted') return;
+                await PN.register();
+            } catch (err) {
+                console.log('Native push setup error:', err);
+            }
+        }
         // On logout: stop push for this phone (remove token from the user's profile + delete the token on the device)
         async function unregisterFcmPushToken(uid) {
             // Never let logout hang (e.g. when the phone is offline): give up waiting after 3 seconds
@@ -2715,9 +2947,18 @@
             if (uid) { try { localStorage.removeItem('swb_fcm_' + uid); } catch (e) {} }
             if (uid) await wait(updateDoc(doc(db, "users", uid), { fcmTokens: [], lastFcmToken: null }));
             if (messaging) await wait(deleteToken(messaging));
+            if (isNativeApp) {
+                try {
+                    const nt = localStorage.getItem('swb_native_token');
+                    if (nt) await wait(fetch(PUSH_SCRIPT_URL, { method: "POST", redirect: "follow", headers: { "Content-Type": "text/plain;charset=utf-8" },
+                        body: JSON.stringify({ action: "topic_subscribe", token: nt, subscribe: false }) }));
+                    if (uid) localStorage.removeItem('swb_topic_' + uid);
+                } catch (e) {}
+            }
         }
 
         async function registerFcmPushToken(uid) {
+            if (isNativeApp) return registerNativePush(uid);
             if (!messaging || !("Notification" in window) || !("serviceWorker" in navigator)) return;
             try {
                 const perm = await Notification.requestPermission();
@@ -2727,12 +2968,35 @@
                     vapidKey: FCM_VAPID_KEY,
                     serviceWorkerRegistration: swReg
                 });
+                await saveFcmToken(uid, token);
+            } catch (err) {
+                console.log("FCM token error:", err);
+            }
+        }
+        async function saveFcmToken(uid, token) {
+            try {
                 const tokenKey = 'swb_fcm_' + uid;
                 let last = {};
                 try { last = JSON.parse(localStorage.getItem(tokenKey)) || {}; } catch (e) {}
-                if (token && (last.token !== token || Date.now() - last.at > 12 * 60 * 60 * 1000)) {
+                let needWrite = !!token && (last.token !== token || Date.now() - last.at > 12 * 60 * 60 * 1000);
+                if (token && !needWrite) {
+                    // Self-heal: if another phone/app replaced our token in the profile, put it back
+                    try {
+                        const chk = await getDoc(doc(db, "users", uid));
+                        const cd = chk.exists() ? chk.data() : {};
+                        const cl = Array.isArray(cd.fcmTokens) ? cd.fcmTokens : [];
+                        if (!cl.includes(token) || cd.lastFcmToken !== token) needWrite = true;
+                    } catch (e) {}
+                }
+                if (token && needWrite) {
+                    let oldTokens = [];
+                    try {
+                        const meSnap = await getDoc(doc(db, "users", uid));
+                        if (meSnap.exists() && Array.isArray(meSnap.data().fcmTokens)) oldTokens = meSnap.data().fcmTokens.filter(Boolean);
+                    } catch (e) {}
+                    const newTokens = oldTokens.filter(t => t !== token).concat([token]).slice(-4);
                     await updateDoc(doc(db, "users", uid), {
-                        fcmTokens: [token],
+                        fcmTokens: newTokens,
                         lastFcmToken: token
                     }).catch(() => {});
                     // This phone now belongs to this user: remove the same token from any other account (e.g. an old logout)
@@ -2744,19 +3008,18 @@
                     } catch (e) {}
                     try { localStorage.setItem(tokenKey, JSON.stringify({ token: token, at: Date.now() })); } catch (e) {}
                 }
-                // Join the "all posts" group once per phone token (retried on each app start until it works)
+                // Unsubscribe from the "all posts" topic so only message notifications arrive
                 if (token) {
-                    const topicKey = 'swb_topic_' + uid;
-                    let joined = null;
-                    try { joined = localStorage.getItem(topicKey); } catch (e) {}
-                    if (joined !== token) {
+                    const topicKey = 'swb_topic_unsub_' + uid;
+                    let unsubbed = null;
+                    try { unsubbed = localStorage.getItem(topicKey); } catch (e) {}
+                    if (unsubbed !== token) {
                         fetch(PUSH_SCRIPT_URL, { method: "POST", redirect: "follow", headers: { "Content-Type": "text/plain;charset=utf-8" },
-                            body: JSON.stringify({ action: "topic_subscribe", token: token, subscribe: true }) })
+                            body: JSON.stringify({ action: "topic_subscribe", token: token, subscribe: false }) })
                         .then(r => r.text())
                         .then(txt => {
                             let j = null; try { j = JSON.parse(txt); } catch (e) {}
                             if (j && j.status === "ok") { try { localStorage.setItem(topicKey, token); } catch (e) {} }
-                            else console.log("Push group join failed:", txt);
                         }).catch(() => {});
                     }
                 }
@@ -2845,6 +3108,10 @@
                 if (ev.data && ev.data.type === 'OPEN_POST' && ev.data.postId) {
                     pendingSharedPostId = ev.data.postId;
                     try { Promise.resolve(ensurePostLoaded(ev.data.postId)).then(() => openPendingSharedPost()); } catch (e) {}
+                }
+                if (ev.data && ev.data.type === 'OPEN_CALL') {
+                    // Call notification tapped in the browser: re-check ringing calls so the call screen opens
+                    try { window.swbResumeCalls && window.swbResumeCalls(); setTimeout(() => window.swbResumeCalls && window.swbResumeCalls(), 1500); } catch (e) {}
                 }
                 if (ev.data && ev.data.type === 'OPEN_CHAT') {
                     pendingOpenMsgId = ev.data.msgId || 'none';
@@ -3717,7 +3984,7 @@
         window.createAnnouncement = async function() {
             const t = translations[currentLang];
             if (!isAdminUser()) return;
-            if (!navigator.onLine) {
+            if (!isDeviceOnline()) {
                 showCustomAlert(t.noInternetTitle, t.noInternetDesc, t.alertOkBtn, "network");
                 return;
             }
@@ -3899,7 +4166,7 @@
         window.publishFullPostAnnouncement = async function(annId) {
             if (!isAdminUser() || !annId) return;
             const t = translations[currentLang];
-            if (!navigator.onLine) {
+            if (!isDeviceOnline()) {
                 showCustomAlert(t.noInternetTitle, t.noInternetDesc, t.alertOkBtn, "network");
                 return;
             }
@@ -4347,12 +4614,13 @@
         };
 
         window.addEventListener('offline', () => {
+            if (window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()) return;
             const t = translations[currentLang];
             showCustomAlert(t.noInternetTitle, t.noInternetDesc, t.alertOkBtn, "network");
         });
 
         function isNetworkError(err) {
-            if (!navigator.onLine) return true;
+            if (!isDeviceOnline()) return true;
             const code = (err?.code || '').toLowerCase();
             const msg = (err?.message || '').toLowerCase();
             return code.includes('network-request-failed') ||
@@ -4364,7 +4632,9 @@
         let deferredInstallPrompt = null;
 
         function isAppAlreadyInstalled() {
-            return window.matchMedia('(display-mode: standalone)').matches ||
+            if (window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()) return true;
+            return ['standalone', 'fullscreen', 'minimal-ui', 'window-controls-overlay'].some(function (m) { try { return window.matchMedia('(display-mode: ' + m + ')').matches; } catch (e) { return false; } }) ||
+                   (document.referrer || '').indexOf('android-app://') === 0 ||
                    window.navigator.standalone === true ||
                    localStorage.getItem('sb_pwa_installed') === 'true';
         }
@@ -4384,11 +4654,8 @@
         function updateInstallButtonVisibility() {
             const installBtn = document.getElementById('btn-install-app');
             if (!installBtn) return;
-            if (isAppAlreadyInstalled()) {
-                installBtn.classList.add('hidden');
-            } else {
-                installBtn.classList.remove('hidden');
-            }
+            installBtn.classList.add('hidden');
+            installBtn.style.setProperty('display', 'none', 'important');
         }
 
         window.addEventListener('beforeinstallprompt', (e) => {
@@ -4430,8 +4697,16 @@
 
         const customVerifyPayload = urlParams.get('verifyEmail');
 
+        function getPublicBaseUrl() {
+            const h = (window.location.hostname || '').toLowerCase();
+            const p = (window.location.protocol || '').toLowerCase();
+            const isLocal = !h || h === 'localhost' || h === '127.0.0.1' || p === 'file:' || p === 'capacitor:' ||
+                (window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+            return isLocal ? 'https://chat.sharifuddin.com/' : (window.location.origin + window.location.pathname);
+        }
+
         async function sendStyledVerificationEmail(emailStr, nameStr, uidStr) {
-            const baseUrl = window.location.origin + window.location.pathname;
+            const baseUrl = getPublicBaseUrl();
             let verifyUrl = "";
             try {
                 const verDoc = await addDoc(collection(db, "email_verifications"), {
@@ -4547,7 +4822,7 @@
 
         window.sendLoginForgotPassword = async function() {
             const t = translations[currentLang];
-            if (!navigator.onLine) {
+            if (!isDeviceOnline()) {
                 showCustomAlert(t.noInternetTitle, t.noInternetDesc, t.alertOkBtn, "network");
                 return;
             }
@@ -4633,18 +4908,180 @@
             return ar > la;
         }
         // Every line is its own block: Arabic (aeraab) = big mushaf style, Sindhi/Urdu = right aligned, English = normal
+        function isQuranSurahPost(fullStr) {
+            const s = String(fullStr || '');
+            return /(سورۃ|سورة|سورت|سُورَ|قرآن|القرآن|القران|آیت|آية|آيات|آیات|\bsurah\b|\bsura\b|\bquran\b|\bal-quran\b|\bayah\b|\bayat\b)/i.test(s);
+        }
+        function isHawalaRefLine(line) {
+            const s = String(line || '').trim();
+            if (!s || s.length > 70) return false;
+            return /(سورۃ|سورة|سورت|سُورَ|صحيح|صحیح|بخاري|بخاری|مسلم|ترمذي|ترمذی|ابو داود|ابوداود|نسائي|نسائی|ابن ماجه|ابن ماجہ|آیت|آية|آيات|آیات)/i.test(s) && /[\d٠-٩:]/.test(s);
+        }
+        function extractArTranslations(lines) {
+            const tr = { en: [], sd: [], ur: [] };
+            const lineLangs = new Array(lines.length).fill(null);
+            let curLang = null;
+            for (let idx = 0; idx < lines.length; idx++) {
+                const s = String(lines[idx] || '').trim();
+                if (!s) { curLang = null; continue; }
+                if (isQuranLine(s) || isHawalaRefLine(s)) { curLang = null; continue; }
+                if (/^(?:https?:\/\/|www\.)/i.test(s)) continue;
+
+                // Explicit language labels if present
+                if (/^(?:english|eng)\s*[:\-–—]/i.test(s)) {
+                    curLang = 'en';
+                    lineLangs[idx] = 'en';
+                    const cleaned = s.replace(/^(?:english|eng)\s*[:\-–—]\s*/i, '').trim();
+                    if (cleaned) tr.en.push(cleaned);
+                    continue;
+                }
+                if (/^(?:sindhi|سنڌي)\s*[:\-–—]/i.test(s)) {
+                    curLang = 'sd';
+                    lineLangs[idx] = 'sd';
+                    const cleaned = s.replace(/^(?:sindhi|سنڌي)\s*[:\-–—]\s*/i, '').trim();
+                    if (cleaned) tr.sd.push(cleaned);
+                    continue;
+                }
+                if (/^(?:urdu|اردو)\s*[:\-–—]/i.test(s)) {
+                    curLang = 'ur';
+                    lineLangs[idx] = 'ur';
+                    const cleaned = s.replace(/^(?:urdu|اردو)\s*[:\-–—]\s*/i, '').trim();
+                    if (cleaned) tr.ur.push(cleaned);
+                    continue;
+                }
+
+                if (!isRtlLine(s) && /[A-Za-z]{2,}/.test(s)) {
+                    curLang = 'en';
+                    lineLangs[idx] = 'en';
+                    tr.en.push(s);
+                } else if (isRtlLine(s)) {
+                    const sdChars = (s.match(/[\u067A\u067B\u067D\u067F\u0680\u0683\u0684\u0687\u068A\u068C\u068D\u068F\u0699\u06A6\u06AA\u06B1\u06B3\u06BB\u06FD\u06FE]/g) || []).length;
+                    const sdWords = (s.match(/(?:^|\s)(آهي|آهن|جيئن|اهڙو|ڪونهي|سندس|توهان|اسان|منهنجا|پنهنجي|ٿئي|ٿو|ٿي|ٿا|ڪري|ڪيو|کي|کان|سان|۾|۽)(?=\s|$|[.،۔؟!])/g) || []).length;
+                    const urChars = (s.match(/[\u0679\u0688\u0691\u06BA\u06D2\u06C1]/g) || []).length;
+                    const urWords = (s.match(/(?:^|\s)(ہے|ہیں|نہیں|اور|میں|سے|کو|کے|کا|کی|تھا|تھی|تھے|ہو|کر|گیا|جاتا|والا|بے\s*شک|اپنے|تمہارے)(?=\s|$|[.،۔؟!])/g) || []).length;
+                    const sdScore = sdChars * 5 + sdWords * 3;
+                    const urScore = urChars * 5 + urWords * 3;
+                    if (sdScore > urScore) {
+                        curLang = 'sd';
+                        lineLangs[idx] = 'sd';
+                        tr.sd.push(s);
+                    } else if (urScore > sdScore) {
+                        curLang = 'ur';
+                        lineLangs[idx] = 'ur';
+                        tr.ur.push(s);
+                    } else if (curLang === 'sd' || curLang === 'ur') {
+                        lineLangs[idx] = curLang;
+                        tr[curLang].push(s);
+                    } else if (tr.sd.length === 0) {
+                        curLang = 'sd';
+                        lineLangs[idx] = 'sd';
+                        tr.sd.push(s);
+                    } else {
+                        curLang = 'ur';
+                        lineLangs[idx] = 'ur';
+                        tr.ur.push(s);
+                    }
+                }
+            }
+            return {
+                en: tr.en.join(' ').trim(),
+                sd: tr.sd.join(' ').trim(),
+                ur: tr.ur.join(' ').trim(),
+                lineLangs
+            };
+        }
+
+        window.onArTranslateChange = function(sel) {
+            if (!sel) return;
+            const bar = sel.closest('.ar-tr-bar');
+            const box = bar && bar.nextElementSibling && bar.nextElementSibling.classList.contains('ar-quran')
+                ? bar.nextElementSibling
+                : null;
+            if (!box) return;
+            const trEl = box.querySelector(':scope > .ar-tr-txt');
+            if (!trEl) return;
+            const val = sel.value || 'none';
+            if (val === 'none') {
+                trEl.textContent = '';
+                trEl.classList.add('hidden');
+            } else {
+                const key = val === 'en' ? 'trEn' : (val === 'sd' ? 'trSd' : 'trUr');
+                const txt = (box.dataset[key] || '').trim();
+                if (txt) {
+                    trEl.textContent = txt;
+                    trEl.setAttribute('dir', val === 'en' ? 'ltr' : 'rtl');
+                    trEl.setAttribute('lang', val);
+                    trEl.classList.remove('hidden');
+                } else {
+                    trEl.textContent = '';
+                    trEl.classList.add('hidden');
+                }
+            }
+            const svg = box.querySelector(':scope > .ar-frame-svg');
+            if (svg) svg.dataset.h = '';
+            if (typeof window.refreshAllMehrabFrames === 'function') {
+                requestAnimationFrame(() => window.refreshAllMehrabFrames());
+            }
+        };
+
+        // Same sukun shape as the Bismillah header (U+0652), instead of the round "degree" sukun (U+06E1)
+        function arSukunLikeBismillah(t) {
+            return String(t || '').replace(/\u06E1/g, '\u0652');
+        }
+
         function postTextHTML(str) {
-            const lines = String(str || '').replace(/\r/g, '').split('\n');
-            while (lines.length && !lines[lines.length - 1].trim()) lines.pop();
+            const fullStr = String(str || '');
+            const rawLines = fullStr.replace(/\r/g, '').split('\n');
+            while (rawLines.length && !rawLines[rawLines.length - 1].trim()) rawLines.pop();
+            const hasQuran = rawLines.some(l => isQuranLine(l));
+            const hawalaLines = hasQuran ? rawLines.filter(l => isHawalaRefLine(l)).map(l => l.trim()) : [];
+            const hawalaSet = new Set(hawalaLines);
+            const lines = rawLines.filter(l => !hawalaSet.has(l.trim()));
+            const arTr = hasQuran ? extractArTranslations(lines) : { en: '', sd: '', ur: '', lineLangs: [] };
+
+            const needTaawuz = isQuranSurahPost(fullStr);
+            const hasAaozu = /(أَعُوذُ|اعوذ|أعوذ)/.test(fullStr);
+            const hasBismillah = /(بِسْمِ\s*الل|بسم\s*الل)/.test(fullStr);
+            let addedHeader = false;
+            let hawalaAppended = false;
+            let addedTrDropdown = false;
+            let seenQuran = false;
             let out = '';
-            lines.forEach((ln) => {
+            lines.forEach((ln, idx) => {
                 if (!ln.trim()) { out += '<div class="pl-gap"></div>'; return; }
                 if (isQuranLine(ln)) {
-                    out += `<div class="ar-quran" dir="rtl" lang="ar">${escapeHTML(ln.trim())}</div>`;
+                    seenQuran = true;
+                    let trBarHtml = '';
+                    let trDataAttrs = '';
+                    let trSpanHtml = '';
+                    if (!addedTrDropdown) {
+                        addedTrDropdown = true;
+                        trBarHtml = `<div class="ar-tr-bar" dir="ltr"><span class="ar-tr-lbl">Translate</span><select class="ar-tr-select" aria-label="Translate" onchange="onArTranslateChange(this)"><option value="none" selected>None</option><option value="en">English</option><option value="sd">Sindhi</option><option value="ur">Urdu</option></select></div>`;
+                        trDataAttrs = ` data-tr-en="${escapeHTML(arTr.en)}" data-tr-sd="${escapeHTML(arTr.sd)}" data-tr-ur="${escapeHTML(arTr.ur)}"`;
+                        trSpanHtml = `<span class="ar-tr-txt hidden"></span>`;
+                    }
+                    let archInner = '';
+                    if (needTaawuz && !addedHeader) {
+                        addedHeader = true;
+                        if (!hasAaozu) archInner += `<span class="ar-bismillah">أَعُوذُ بِاللَّهِ مِنَ الشَّيْطَانِ الرَّجِيمِ</span>`;
+                        if (!hasBismillah) archInner += `<span class="ar-bismillah">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</span>`;
+                    }
+                    let hawalaHtml = '';
+                    if (hawalaLines.length && !hawalaAppended) {
+                        hawalaAppended = true;
+                        hawalaHtml = `<span class="ar-hawala">${hawalaLines.map(h => escapeHTML(h)).join(' · ')}</span>`;
+                    }
+                    if (archInner) {
+                        out += `${trBarHtml}<div class="ar-quran has-mehrab" dir="rtl" lang="ar"${trDataAttrs}><svg class="ar-frame-svg" aria-hidden="true"></svg><div class="ar-mehrab-head"><span class="ar-3d-txt">${archInner}</span></div><span class="ar-3d-txt">${escapeHTML(arSukunLikeBismillah(ln.trim()))}</span>${trSpanHtml}${hawalaHtml}</div>`;
+                    } else {
+                        out += `${trBarHtml}<div class="ar-quran" dir="rtl" lang="ar"${trDataAttrs}><span class="ar-3d-txt">${escapeHTML(arSukunLikeBismillah(ln.trim()))}</span>${trSpanHtml}${hawalaHtml}</div>`;
+                    }
                 } else if (isRtlLine(ln)) {
-                    out += `<div class="pl-rtl" dir="rtl">${linkifyHTML(ln)}</div>`;
+                    const trCls = (seenQuran && arTr.lineLangs && arTr.lineLangs[idx]) ? (' pl-tr-' + arTr.lineLangs[idx]) : '';
+                    out += `<div class="pl-rtl${trCls}" dir="rtl">${linkifyHTML(ln)}</div>`;
                 } else {
-                    out += `<div class="pl">${linkifyHTML(ln)}</div>`;
+                    const trCls = (seenQuran && arTr.lineLangs && arTr.lineLangs[idx]) ? (' pl-tr-' + arTr.lineLangs[idx]) : '';
+                    out += `<div class="pl${trCls}">${linkifyHTML(ln)}</div>`;
                 }
             });
             return out;
@@ -5178,7 +5615,7 @@
 
         window.resendVerificationEmail = async function() {
             const t = translations[currentLang];
-            if (!navigator.onLine) {
+            if (!isDeviceOnline()) {
                 showCustomAlert(t.noInternetTitle, t.noInternetDesc, t.alertOkBtn, "network");
                 return;
             }
@@ -5233,7 +5670,7 @@
 
         window.registerUser = async function() {
             const t = translations[currentLang];
-            if (!navigator.onLine) {
+            if (!isDeviceOnline()) {
                 showCustomAlert(t.noInternetTitle, t.noInternetDesc, t.alertOkBtn, "network");
                 return;
             }
@@ -5305,7 +5742,7 @@
 
             document.getElementById('auth-message').classList.add('hidden');
 
-            if (!navigator.onLine) {
+            if (!isDeviceOnline()) {
                 showCustomAlert(t.noInternetTitle, t.noInternetDesc, t.alertOkBtn, "network");
                 return;
             }
@@ -5383,7 +5820,7 @@
                 const cached = await getDocFromCache(ref);
                 if (cached && cached.exists()) {
                     // Quietly check in the background that the account is not blocked
-                    if (navigator.onLine !== false) {
+                    if (isDeviceOnline()) {
                         getDoc(ref).then((snap) => {
                             const me = (auth.currentUser && auth.currentUser.email || "").toLowerCase().trim();
                             if (snap.exists() && snap.data().blocked === true && me !== ADMIN_EMAIL && auth.currentUser && auth.currentUser.uid === uid) signOut(auth);
@@ -5393,7 +5830,7 @@
                 }
             } catch (e) {}
             // 2) No saved copy yet: a known user with no internet still opens the app
-            if (navigator.onLine === false && known()) return offlineSnap();
+            if (!isDeviceOnline() && known()) return offlineSnap();
             while (auth.currentUser && auth.currentUser.uid === uid) {
                 try {
                     return await Promise.race([
@@ -5495,7 +5932,7 @@
                 document.getElementById('auth-section').classList.add('hidden');
                 document.getElementById('feed-section').classList.remove('hidden');
                 // App opened without internet: tell the user once (OK closes it)
-                if (navigator.onLine === false && !window.__swbOfflineShown) {
+                if (!isDeviceOnline() && !window.__swbOfflineShown) {
                     window.__swbOfflineShown = true;
                     setTimeout(() => {
                         const tOff = translations[currentLang];
@@ -6213,7 +6650,7 @@
             // Send Push Service ping & check response immediately at call time
             let pushOk = false;
             const rData = allUsersList.find(u => u.uid === activeChatFriendUid);
-            const rawTokens = rData?.lastFcmToken ? [rData.lastFcmToken] : (Array.isArray(rData?.fcmTokens) ? rData.fcmTokens.slice(-1) : []);
+            const rawTokens = allPushTokens(rData);
             if (rawTokens.length > 0) {
                 auth.currentUser.getIdToken().then(idToken => fetch(PUSH_SCRIPT_URL, {
                     method: "POST",
@@ -6368,6 +6805,20 @@
                 scheduleCallsRetry(err);
             });
         }
+
+        // Re-subscribe to ringing calls (the WebView listener can go stale while the app is in the background)
+        window.swbResumeCalls = function() {
+            try {
+                if (!currentUserObj || callState.active) return;
+                // Only after the chat project login is ready, otherwise Firestore answers "permission-denied"
+                ensureChatAuth().then(() => {
+                    if (!currentUserObj || callState.active) return;
+                    if (unsubscribeIncomingCalls) { try { unsubscribeIncomingCalls(); } catch (e) {} unsubscribeIncomingCalls = null; }
+                    listenToIncomingCalls();
+                }).catch(() => {});
+            } catch (e) {}
+        };
+        document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') window.swbResumeCalls(); });
 
         window.acceptIncomingCall = async function() {
             if (!callState.active || !callState.callId || callState.role !== 'callee') return;
@@ -7355,7 +7806,7 @@
 
         function waOpenPreview(file, kind) {
             if (!activeChatFriendUid || !currentUserObj) return;
-            if (!navigator.onLine) { waToast(wl('waNoInternet')); return; }
+            if (!isDeviceOnline()) { waToast(wl('waNoInternet')); return; }
             if (kind === 'file' && file.size > WA_MAX_FILE) { waToast(wl('waFileTooLarge')); return; }
             const toUid = activeChatFriendUid;
             const old = waById('wa-preview'); if (old) old.remove();
@@ -7416,7 +7867,7 @@
         let waRec = null;
         window.startVoiceRecord = async function () {
             if (waRec || !activeChatFriendUid || !currentUserObj) return;
-            if (!navigator.onLine) { waToast(wl('waNoInternet')); return; }
+            if (!isDeviceOnline()) { waToast(wl('waNoInternet')); return; }
             if (!navigator.mediaDevices || !window.MediaRecorder) { waToast(wl('waRecUnsupported')); return; }
             toggleAttachMenu(false);
             let stream;
@@ -7672,7 +8123,7 @@
         window.sendChatMessage = async function(e) {
             e.preventDefault();
             const t = translations[currentLang];
-            if (!navigator.onLine) {
+            if (!isDeviceOnline()) {
                 showCustomAlert(t.noInternetTitle, t.noInternetDesc, t.alertOkBtn, "network");
                 return;
             }
@@ -7684,11 +8135,7 @@
             try { await ensureChatAuth(); }
             catch (err) {
                 console.log("Chat login failed:", err);
-                if (navigator.onLine && err && err.message && !/Failed to fetch|NetworkError|network/i.test(err.message)) {
-                    showCustomAlert("Chat", "Chat login failed: " + escapeHTML(String(err.message)), "OK", "error");
-                } else {
-                    showCustomAlert(t.noInternetTitle, t.noInternetDesc, t.alertOkBtn, "network");
-                }
+                showCustomAlert("Chat Error", "Reason: " + escapeHTML(String(err && (err.code || err.message) || err)), "OK", "error");
                 return;
             }
 
@@ -7727,9 +8174,7 @@
                 if (PUSH_SCRIPT_URL && PUSH_SCRIPT_URL.startsWith("https://")) {
                     const rData = allUsersList.find(u => u.uid === toUid);   // already live in memory
                     if (rData) {
-                        const rawTokens = rData.lastFcmToken
-                            ? [rData.lastFcmToken]
-                            : (Array.isArray(rData.fcmTokens) ? rData.fcmTokens.slice(-1) : []);
+                        const rawTokens = allPushTokens(rData);
                         if (rawTokens.length > 0) {
                             fetch(PUSH_SCRIPT_URL, {
                                 method: "POST",
@@ -7756,7 +8201,17 @@
                                 savePush(short);
                                 // Dead token (app reinstalled / logged out): remove it so the receiver gets a fresh one on next login
                                 if (/UNREGISTERED|NOT_FOUND|Device unregistered/i.test(String(txt))) {
-                                    updateDoc(doc(db, "users", toUid), { fcmTokens: [], lastFcmToken: null }).catch(() => {});
+                                    let deadList = null;
+                                    try {
+                                        const pj = JSON.parse(txt);
+                                        if (Array.isArray(pj.results)) deadList = pj.results.filter(r => r && r.token && /UNREGISTERED|NOT_FOUND|Device unregistered/i.test(String(r.body || ""))).map(r => r.token);
+                                    } catch (e) {}
+                                    if (deadList && deadList.length) {
+                                        const keep = allPushTokens(rData).filter(t => !deadList.includes(t));
+                                        updateDoc(doc(db, "users", toUid), { fcmTokens: keep, lastFcmToken: keep.length ? keep[keep.length - 1] : null }).catch(() => {});
+                                    } else {
+                                        updateDoc(doc(db, "users", toUid), { fcmTokens: [], lastFcmToken: null }).catch(() => {});
+                                    }
                                 }
                                 try {
                                     const parsed = JSON.parse(txt);
@@ -7831,6 +8286,7 @@
         // Tell other phones about a new post (everybody) or a new comment (only the owner's token).
         // Only a link and a short text travel in the push; the phone downloads the photo itself.
         function sendPostPush(kind, postId, imageUrl, text, tokens, meta) {
+            return; // Post push notifications disabled: only message notifications are enabled
             try {
                 if (!PUSH_SCRIPT_URL || !currentUserObj) return;
                 fetch(PUSH_SCRIPT_URL, {
@@ -8401,7 +8857,7 @@
         window.saveCroppedMyAvatar = async function() {
             const t = translations[currentLang];
             if (!myCropSrcUrl || !currentUserObj) return;
-            if (!navigator.onLine) {
+            if (!isDeviceOnline()) {
                 showCustomAlert(t.noInternetTitle, t.noInternetDesc, t.alertOkBtn, "network");
                 return;
             }
@@ -8907,7 +9363,7 @@
 
         window.deleteUserAccount = async function() {
             const t = translations[currentLang];
-            if (!navigator.onLine) {
+            if (!isDeviceOnline()) {
                 showCustomAlert(t.noInternetTitle, t.noInternetDesc, t.alertOkBtn, "network");
                 return;
             }
@@ -8981,7 +9437,7 @@
 
         window.triggerCustomResetEmail = async function() {
             const t = translations[currentLang];
-            if (!navigator.onLine) {
+            if (!isDeviceOnline()) {
                 showCustomAlert(t.noInternetTitle, t.noInternetDesc, t.alertOkBtn, "network");
                 return;
             }
@@ -9010,7 +9466,7 @@
 
         window.changeUserPassword = async function() {
             const t = translations[currentLang];
-            if (!navigator.onLine) {
+            if (!isDeviceOnline()) {
                 showCustomAlert(t.noInternetTitle, t.noInternetDesc, t.alertOkBtn, "network");
                 return;
             }
@@ -9474,7 +9930,7 @@
 
         window.submitResharePost = async function() {
             const t = translations[currentLang];
-            if (!navigator.onLine) {
+            if (!isDeviceOnline()) {
                 showCustomAlert(t.noInternetTitle, t.noInternetDesc, t.alertOkBtn, "network");
                 return;
             }
@@ -9620,7 +10076,7 @@
 
         window.createPost = async function() {
             const t = translations[currentLang];
-            if (!navigator.onLine) {
+            if (!isDeviceOnline()) {
                 showCustomAlert(t.noInternetTitle, t.noInternetDesc, t.alertOkBtn, "network");
                 return;
             }
@@ -9653,11 +10109,7 @@
                         await saveToFirestore(text, uploadResult.url, uploadResult.fileId, uploadResult.driveIndex);
                     } catch (err) {
                         const tErr = translations[currentLang];
-                        if (isNetworkError(err)) {
-                            showCustomAlert(tErr.noInternetTitle, tErr.noInternetDesc, tErr.alertOkBtn, "network");
-                        } else {
-                            showCustomAlert(tErr.postPhotoErrTitle, tErr.postPhotoErrDesc, tErr.alertOkBtn, "error");
-                        }
+                        showCustomAlert(tErr.postPhotoErrTitle, "Error: " + String(err && (err.code || err.message) || err), tErr.alertOkBtn, "error");
                     } finally {
                         btn.disabled = false;
                         btn.innerText = translations[currentLang].btnPost;
@@ -9743,9 +10195,8 @@
                     if (isPub) {
                         sendPostPush('post', docRef.id, imageUrl, text || "", null, meta);
                     } else {
-                        const friendTokens = (myFriendsList || [])
-                            .map(fid => { const fu = allUsersList.find(x => x.uid === fid); return fu && fu.lastFcmToken; })
-                            .filter(Boolean);
+                        const friendTokens = [].concat(...(myFriendsList || [])
+                            .map(fid => allPushTokens(allUsersList.find(x => x.uid === fid))));
                         if (friendTokens.length) sendPostPush('post', docRef.id, imageUrl, text || "", friendTokens, meta);
                     }
                 } catch (e) {}
@@ -10102,10 +10553,7 @@
             else if (postCategory === 'friends') out = feedRecent(sets.friends.concat(sets.mine));
             else {
                 const all = [...new Map(sets.mine.concat(sets.friends, sets.pub).map(p => [p.id, p])).values()];
-                const fresh = all.filter(p => feedInitialDone && !feedInitialIds.has(p.id)).sort((a, b) => postTime(b) - postTime(a));
-                const rest = all.filter(p => !(feedInitialDone && !feedInitialIds.has(p.id)))
-                    .sort((a, b) => feedHash(a.id + feedSeed) - feedHash(b.id + feedSeed));
-                out = fresh.concat(rest);
+                out = feedRecent(all);
             }
             if (pinnedPosts.size) {
                 const have = new Set(out.map(p => p.id));
@@ -10600,7 +11048,7 @@
             const t = translations[currentLang];
             const targetUser = findAnyUserByUid(targetUid);
             if (!isAdminUser() || !targetUser || !adminCropSrcUrl) return;
-            if (!navigator.onLine) {
+            if (!isDeviceOnline()) {
                 showCustomAlert(t.noInternetTitle, t.noInternetDesc, t.alertOkBtn, "network");
                 return;
             }
@@ -11863,7 +12311,7 @@
         window.sharePost = async function(postId) {
             const t = translations[currentLang];
             const postObj = latestDocs.find(p => p.id === postId);
-            const baseUrl = window.location.origin + window.location.pathname;
+            const baseUrl = getPublicBaseUrl();
             const shareUrl = `${baseUrl}?post=${encodeURIComponent(postId)}`;
 
             const author = postObj?.authorName || "Sindhi World Book";
@@ -11874,6 +12322,47 @@
 ${shareUrl}`
                 : `${author} shared a post on Sindhi World Book:
 ${shareUrl}`;
+
+            const capShare = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Share;
+            if (capShare) {
+                try {
+                    const capFs = window.Capacitor.Plugins.Filesystem;
+                    if (capFs && postObj && postObj.image) {
+                        try {
+                            const previewFile = await createTop25PercentImageFile(postObj.image);
+                            if (previewFile) {
+                                const b64 = await new Promise((res, rej) => {
+                                    const fr = new FileReader();
+                                    fr.onload = () => res(String(fr.result || '').split(',')[1] || '');
+                                    fr.onerror = rej;
+                                    fr.readAsDataURL(previewFile);
+                                });
+                                const saved = await capFs.writeFile({
+                                    path: 'swb-post-' + Date.now() + '.jpg',
+                                    data: b64,
+                                    directory: 'CACHE'
+                                });
+                                await capShare.share({
+                                    title: "Sindhi World Book",
+                                    text: shareText,
+                                    files: [saved.uri]
+                                });
+                                return;
+                            }
+                        } catch (fileErr) {
+                            if (fileErr && /cancel|abort/i.test(String(fileErr.message || fileErr.name || ''))) return;
+                        }
+                    }
+                    await capShare.share({
+                        title: "Sindhi World Book",
+                        text: shareText,
+                        url: shareUrl
+                    });
+                    return;
+                } catch (err) {
+                    if (err && /cancel|abort/i.test(String(err.message || err.name || ''))) return;
+                }
+            }
 
             if (navigator.share) {
                 try {
@@ -12269,5 +12758,660 @@ ${shareUrl}`,
     })();
     </script>
 
+
+    <script>
+    (function () {
+        function wrapRtlLines(ctx, text, maxWidth) {
+            const paras = String(text || '').replace(/\r/g, '').split('\n');
+            const lines = [];
+            for (const p of paras) {
+                const words = p.trim().split(/\s+/).filter(Boolean);
+                let cur = '';
+                for (const w of words) {
+                    const test = cur ? (cur + ' ' + w) : w;
+                    if (ctx.measureText(test).width > maxWidth && cur) {
+                        lines.push(cur);
+                        cur = w;
+                    } else {
+                        cur = test;
+                    }
+                }
+                if (cur) lines.push(cur);
+            }
+            return lines.length ? lines : [''];
+        }
+
+        function drawGoldenBorder(ctx, W, H) {
+            const bw = 18;
+            const tile = 10;
+            // Pure white background
+            ctx.fillStyle = '#FFFFFF';
+            ctx.fillRect(0, 0, W, H);
+
+            // Outer border band with filigree diamond/dot pattern
+            ctx.save();
+            ctx.beginPath();
+            ctx.rect(0, 0, W, H);
+            ctx.rect(bw, bw, W - bw * 2, H - bw * 2);
+            ctx.clip('evenodd');
+
+            ctx.fillStyle = '#FFFFFF';
+            ctx.fillRect(0, 0, W, H);
+
+            for (let y = 0; y < H; y += tile) {
+                for (let x = 0; x < W; x += tile) {
+                    ctx.strokeStyle = '#C5961C';
+                    ctx.lineWidth = 1.2;
+                    ctx.beginPath();
+                    ctx.moveTo(x + 5, y + 1);
+                    ctx.lineTo(x + 9, y + 5);
+                    ctx.lineTo(x + 5, y + 9);
+                    ctx.lineTo(x + 1, y + 5);
+                    ctx.closePath();
+                    ctx.stroke();
+
+                    ctx.fillStyle = '#9E6F00';
+                    ctx.beginPath();
+                    ctx.arc(x + 5, y + 5, 1.3, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    ctx.fillStyle = '#D4AF37';
+                    ctx.beginPath();
+                    ctx.arc(x, y, 1.1, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            }
+            ctx.restore();
+
+            // Outer & inner golden frame lines
+            ctx.strokeStyle = '#A67C00';
+            ctx.lineWidth = 1.5;
+            ctx.strokeRect(0.75, 0.75, W - 1.5, H - 1.5);
+
+            ctx.strokeStyle = '#B8860B';
+            ctx.lineWidth = 2.2;
+            ctx.strokeRect(bw - 1, bw - 1, W - (bw - 1) * 2, H - (bw - 1) * 2);
+
+            ctx.strokeStyle = '#E0B84C';
+            ctx.lineWidth = 1.2;
+            ctx.strokeRect(bw + 3, bw + 3, W - (bw + 3) * 2, H - (bw + 3) * 2);
+        }
+
+        function draw3dGoldLine(ctx, text, x, y, fSize) {
+            ctx.save();
+            ctx.shadowColor = 'rgba(45, 28, 0, 0.34)';
+            ctx.shadowBlur = 5;
+            ctx.shadowOffsetX = 0;
+            ctx.shadowOffsetY = 3;
+            ctx.fillStyle = '#4E2F00';
+            ctx.fillText(text, x, y + 2);
+            ctx.restore();
+
+            ctx.fillStyle = '#7A4F00';
+            ctx.fillText(text, x, y + 1);
+
+            const grad = ctx.createLinearGradient(0, y - fSize * 0.55, 0, y + fSize * 0.55);
+            grad.addColorStop(0, '#E3B02B');
+            grad.addColorStop(0.45, '#B37A08');
+            grad.addColorStop(1, '#8A5A00');
+            ctx.fillStyle = grad;
+            ctx.fillText(text, x, y);
+        }
+
+        function buildMehrabSvgPath(W, H, archH, d) {
+            const half = W / 2;
+            const cy1 = d + (archH - d) * 0.30;
+            const cx2L = d + (half - d) * 0.38;
+            const cx2R = W - cx2L;
+            const cy2 = d + (archH - d) * 0.05;
+            return `M ${d} ${H - d} L ${d} ${archH} C ${d} ${cy1} ${cx2L} ${cy2} ${half} ${d} C ${cx2R} ${cy2} ${W - d} ${cy1} ${W - d} ${archH} L ${W - d} ${H - d} Z`;
+        }
+
+        function traceMehrabCanvasPath(ctx, W, H, archH, d) {
+            const half = W / 2;
+            const cy1 = d + (archH - d) * 0.30;
+            const cx2L = d + (half - d) * 0.38;
+            const cx2R = W - cx2L;
+            const cy2 = d + (archH - d) * 0.05;
+            ctx.moveTo(d, H - d);
+            ctx.lineTo(d, archH);
+            ctx.bezierCurveTo(d, cy1, cx2L, cy2, half, d);
+            ctx.bezierCurveTo(cx2R, cy2, W - d, cy1, W - d, archH);
+            ctx.lineTo(W - d, H - d);
+            ctx.closePath();
+        }
+
+        function sampleMehrabChainPoints(W, H, archH, d, targetStep) {
+            const half = W / 2;
+            const cy1 = d + (archH - d) * 0.30;
+            const cx2L = d + (half - d) * 0.38;
+            const cx2R = W - cx2L;
+            const cy2 = d + (archH - d) * 0.05;
+
+            const samplePolyline = (poly) => {
+                const cum = [0];
+                for (let i = 1; i < poly.length; i++) {
+                    cum.push(cum[i - 1] + Math.hypot(poly[i].x - poly[i - 1].x, poly[i].y - poly[i - 1].y));
+                }
+                const totalLen = cum[cum.length - 1];
+                if (totalLen < 1) return [];
+                const count = Math.max(1, Math.round(totalLen / targetStep));
+                const step = totalLen / count;
+                const pointAt = (s) => {
+                    const clamped = Math.max(0, Math.min(totalLen, s));
+                    let lo = 0, hi = cum.length - 1;
+                    while (lo < hi - 1) {
+                        const mid = (lo + hi) >> 1;
+                        if (cum[mid] <= clamped) lo = mid; else hi = mid;
+                    }
+                    const segLen = cum[hi] - cum[lo] || 1;
+                    const f = (clamped - cum[lo]) / segLen;
+                    return {
+                        x: poly[lo].x + (poly[hi].x - poly[lo].x) * f,
+                        y: poly[lo].y + (poly[hi].y - poly[lo].y) * f
+                    };
+                };
+                const pts = [];
+                for (let i = 0; i < count; i++) {
+                    const s = (i + 0.5) * step;
+                    const p = pointAt(s);
+                    const p1 = pointAt(s - 0.8);
+                    const p2 = pointAt(s + 0.8);
+                    pts.push({ x: p.x, y: p.y, rx: step / 2, angle: Math.atan2(p2.y - p1.y, p2.x - p1.x) });
+                }
+                return pts;
+            };
+
+            const pushBezier = (arr, x0, y0, x1, y1, x2, y2, x3, y3, steps) => {
+                for (let i = 1; i <= steps; i++) {
+                    const t = i / steps, mt = 1 - t;
+                    arr.push({
+                        x: mt*mt*mt*x0 + 3*mt*mt*t*x1 + 3*mt*t*t*x2 + t*t*t*x3,
+                        y: mt*mt*mt*y0 + 3*mt*mt*t*y1 + 3*mt*t*t*y2 + t*t*t*y3
+                    });
+                }
+            };
+
+            // 1. Left side + full Mehrab arch + Right side (one smooth continuous chain)
+            const archLoop = [{ x: d, y: H - d }, { x: d, y: archH }];
+            pushBezier(archLoop, d, archH, d, cy1, cx2L, cy2, half, d, 64);
+            pushBezier(archLoop, half, d, cx2R, cy2, W - d, cy1, W - d, archH, 64);
+            archLoop.push({ x: W - d, y: H - d });
+
+            // 2. Bottom straight edge (separate so bottom corners stay sharp & clean like Hadith border)
+            const bottomSeg = [{ x: W - d, y: H - d }, { x: d, y: H - d }];
+
+            return samplePolyline(archLoop).concat(samplePolyline(bottomSeg));
+        }
+
+        let mehrabPatSeq = 0;
+        function updateMehrabFrameSvg(box) {
+            const svg = box.querySelector(':scope > .ar-frame-svg');
+            if (!svg) return;
+            const W = Math.round(box.clientWidth || 0);
+            const H = Math.round(box.clientHeight || 0);
+            if (W < 60 || H < 60) return;
+            if (svg.dataset.w === String(W) && svg.dataset.h === String(H)) return;
+            svg.dataset.w = String(W);
+            svg.dataset.h = String(H);
+
+            // Match Hadith border-image proportions exactly (10.5px filigree band + inner & accent lines)
+            const dOuter = 0.8;
+            const dInner = 11.8;
+            const dAccent = 15.2;
+            const headEl = box.querySelector(':scope > .ar-mehrab-head');
+            const archH = Math.min(Math.max(106, headEl ? (headEl.offsetTop + headEl.offsetHeight + 4) : 114), H - 36);
+            const cid = 'ar-mc-' + (++mehrabPatSeq);
+
+            const pOuter = buildMehrabSvgPath(W, H, archH, dOuter);
+            const pInner = buildMehrabSvgPath(W, H, archH, dInner);
+            const pAccent = buildMehrabSvgPath(W, H, archH, dAccent);
+
+            const dMid = (dOuter + dInner) / 2;
+            const pts = sampleMehrabChainPoints(W, H, archH, dMid, 8.2);
+            const ry = 3.7;
+            let chainSvg = '';
+            for (const pt of pts) {
+                const rx = pt.rx.toFixed(2);
+                const deg = (pt.angle * 180 / Math.PI).toFixed(2);
+                chainSvg += `<g transform="translate(${pt.x.toFixed(2)},${pt.y.toFixed(2)}) rotate(${deg})">` +
+                    `<path d="M ${-rx} 0 L 0 -${ry} L ${rx} 0 L 0 ${ry} Z" fill="none" stroke="#C5961C" stroke-width="1.2"/>` +
+                    `<circle cx="0" cy="0" r="1.2" fill="#9E6F00"/>` +
+                    `<circle cx="${rx}" cy="-3.8" r="1.0" fill="#D4AF37"/>` +
+                    `<circle cx="${rx}" cy="3.8" r="1.0" fill="#D4AF37"/>` +
+                    `</g>`;
+            }
+
+            svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+            svg.innerHTML = `<defs>` +
+                `<clipPath id="${cid}" clip-rule="evenodd"><path d="${pOuter} ${pInner}" clip-rule="evenodd"/></clipPath>` +
+                `</defs>` +
+                `<path d="${pOuter}" fill="#FFFFFF"/>` +
+                `<path d="${pInner}" fill="#FFFDF7"/>` +
+                `<g clip-path="url(#${cid})">${chainSvg}</g>` +
+                `<path d="${pOuter}" fill="none" stroke="#A67C00" stroke-width="1.4"/>` +
+                `<path d="${pInner}" fill="none" stroke="#B8860B" stroke-width="2.0"/>` +
+                `<path d="${pAccent}" fill="none" stroke="#E0B84C" stroke-width="1.1"/>`;
+        }
+
+        function refreshAllMehrabFrames() {
+            document.querySelectorAll('.post-content .ar-quran.has-mehrab').forEach(updateMehrabFrameSvg);
+        }
+        window.refreshAllMehrabFrames = refreshAllMehrabFrames;
+        const mehrabMo = new MutationObserver(() => requestAnimationFrame(refreshAllMehrabFrames));
+        mehrabMo.observe(document.body, { childList: true, subtree: true });
+        window.addEventListener('resize', () => requestAnimationFrame(refreshAllMehrabFrames));
+        if (document.fonts && document.fonts.ready) {
+            document.fonts.ready.then(() => requestAnimationFrame(refreshAllMehrabFrames)).catch(() => {});
+        }
+        setTimeout(refreshAllMehrabFrames, 150);
+
+        function drawGoldenMehrabBorder(ctx, W, H, archH) {
+            const dOuter = 0.8;
+            const dInner = 11.8;
+            const dAccent = 15.2;
+            ctx.fillStyle = '#FFFFFF';
+            ctx.fillRect(0, 0, W, H);
+
+            // Inner warm cream background matching Hadith card
+            ctx.beginPath();
+            traceMehrabCanvasPath(ctx, W, H, archH, dInner);
+            ctx.fillStyle = '#FFFDF7';
+            ctx.fill();
+
+            // Clip to the sleek filigree Mehrab band (matching Hadith border width)
+            ctx.save();
+            ctx.beginPath();
+            traceMehrabCanvasPath(ctx, W, H, archH, dOuter);
+            traceMehrabCanvasPath(ctx, W, H, archH, dInner);
+            ctx.clip('evenodd');
+
+            ctx.fillStyle = '#FFFFFF';
+            ctx.fillRect(0, 0, W, H);
+
+            const dMid = (dOuter + dInner) / 2;
+            const pts = sampleMehrabChainPoints(W, H, archH, dMid, 8.2);
+            const ry = 3.7;
+            for (const pt of pts) {
+                ctx.save();
+                ctx.translate(pt.x, pt.y);
+                ctx.rotate(pt.angle);
+
+                ctx.strokeStyle = '#C5961C';
+                ctx.lineWidth = 1.2;
+                ctx.beginPath();
+                ctx.moveTo(-pt.rx, 0);
+                ctx.lineTo(0, -ry);
+                ctx.lineTo(pt.rx, 0);
+                ctx.lineTo(0, ry);
+                ctx.closePath();
+                ctx.stroke();
+
+                ctx.fillStyle = '#9E6F00';
+                ctx.beginPath();
+                ctx.arc(0, 0, 1.2, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.fillStyle = '#D4AF37';
+                ctx.beginPath();
+                ctx.arc(pt.rx, -3.8, 1.0, 0, Math.PI * 2);
+                ctx.arc(pt.rx, 3.8, 1.0, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.restore();
+            }
+            ctx.restore();
+
+            // Outer, inner & accent golden Mehrab lines
+            ctx.beginPath();
+            traceMehrabCanvasPath(ctx, W, H, archH, dOuter);
+            ctx.strokeStyle = '#A67C00';
+            ctx.lineWidth = 1.4;
+            ctx.stroke();
+
+            ctx.beginPath();
+            traceMehrabCanvasPath(ctx, W, H, archH, dInner);
+            ctx.strokeStyle = '#B8860B';
+            ctx.lineWidth = 2.0;
+            ctx.stroke();
+
+            ctx.beginPath();
+            traceMehrabCanvasPath(ctx, W, H, archH, dAccent);
+            ctx.strokeStyle = '#E0B84C';
+            ctx.lineWidth = 1.1;
+            ctx.stroke();
+        }
+
+        async function renderArBoxToJpgFile(el) {
+            if (document.fonts && document.fonts.status !== 'loaded' && document.fonts.ready) {
+                try { await document.fonts.ready; } catch (e) {}
+            }
+            const cs = getComputedStyle(el);
+            const rect = el.getBoundingClientRect();
+            const W = Math.max(320, Math.round(rect.width || 360));
+            const fontSize = parseFloat(cs.fontSize) || 30;
+            const lineHeight = parseFloat(cs.lineHeight) || 53;
+            const fontFamily = cs.fontFamily || "'IndoPakQuran', 'Amiri Quran', 'Scheherazade New', 'Noto Naskh Arabic', serif";
+            const bw = 18;
+            const padX = 4;
+            const padY = 18;
+            const maxTextW = W - (bw + padX) * 2;
+
+            const headEl = el.querySelector(':scope > .ar-mehrab-head');
+            const archLines = headEl
+                ? Array.from(headEl.querySelectorAll('.ar-bismillah')).map(s => (s.innerText || s.textContent || '').trim()).filter(Boolean)
+                : [];
+            const hasMehrab = el.classList.contains('has-mehrab') && archLines.length > 0;
+            const mainSpan = Array.from(el.children).find(c => c.classList && c.classList.contains('ar-3d-txt') && !c.classList.contains('ar-hawala'));
+            const trSpan = el.querySelector(':scope > .ar-tr-txt:not(.hidden)');
+            const trText = trSpan ? (trSpan.innerText || trSpan.textContent || '').trim() : '';
+            const trDir = trSpan ? (trSpan.getAttribute('dir') || 'rtl') : 'rtl';
+            const hawalaSpan = el.querySelector(':scope > .ar-hawala');
+            const hawalaText = hawalaSpan ? (hawalaSpan.innerText || hawalaSpan.textContent || '').trim() : '';
+            const mainText = mainSpan ? (mainSpan.innerText || mainSpan.textContent || '') : (el.innerText || el.textContent || '');
+
+            const measureCanvas = document.createElement('canvas');
+            const mctx = measureCanvas.getContext('2d');
+            mctx.font = `400 ${fontSize}px ${fontFamily}`;
+            const lines = wrapRtlLines(mctx, mainText, maxTextW);
+
+            const trFontSize = 14;
+            const trLineH = 24;
+            let trLines = [];
+            if (trText) {
+                mctx.font = `600 ${trFontSize}px "Noto Naskh Arabic", "Segoe UI", Tahoma, sans-serif`;
+                trLines = wrapRtlLines(mctx, trText, maxTextW);
+            }
+            const trBlockH = trLines.length ? (trLines.length * trLineH + 10) : 0;
+
+            const archFontSize = 17;
+            const archLineH = 29;
+            const hawalaFontSize = 14;
+            const hawalaH = hawalaText ? 32 : 0;
+            const topOffset = hasMehrab ? 40 : (bw + padY);
+            const archBlockH = hasMehrab ? (archLines.length * archLineH + 14) : 0;
+            const archH = hasMehrab ? (topOffset + archBlockH) : 0;
+
+            const H = Math.max(140, Math.ceil(topOffset + archBlockH + lines.length * lineHeight + trBlockH + hawalaH + bw + padY));
+            const scale = 2;
+            const canvas = document.createElement('canvas');
+            canvas.width = W * scale;
+            canvas.height = H * scale;
+            const ctx = canvas.getContext('2d');
+            ctx.scale(scale, scale);
+
+            if (hasMehrab) {
+                drawGoldenMehrabBorder(ctx, W, H, archH);
+            } else {
+                drawGoldenBorder(ctx, W, H);
+            }
+
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.direction = 'rtl';
+
+            let y = topOffset;
+            if (hasMehrab) {
+                ctx.font = `400 ${archFontSize}px ${fontFamily}`;
+                y += archLineH / 2;
+                for (const al of archLines) {
+                    draw3dGoldLine(ctx, al, W / 2, y, archFontSize);
+                    y += archLineH;
+                }
+                y = topOffset + archBlockH;
+            }
+
+            ctx.font = `400 ${fontSize}px ${fontFamily}`;
+            y += lineHeight / 2;
+            for (const line of lines) {
+                draw3dGoldLine(ctx, line, W / 2, y, fontSize);
+                y += lineHeight;
+            }
+            let curY = y - lineHeight / 2;
+
+            if (trLines.length) {
+                ctx.save();
+                ctx.font = `600 ${trFontSize}px "Noto Naskh Arabic", "Segoe UI", Tahoma, sans-serif`;
+                ctx.fillStyle = '#7A4F00';
+                ctx.direction = trDir;
+                ctx.shadowColor = 'transparent';
+                ctx.shadowBlur = 0;
+                ctx.shadowOffsetX = 0;
+                ctx.shadowOffsetY = 0;
+                curY += 10 + trLineH / 2;
+                for (const tl of trLines) {
+                    ctx.fillText(tl, W / 2, curY);
+                    curY += trLineH;
+                }
+                curY -= trLineH / 2;
+                ctx.restore();
+            }
+
+            if (hawalaText) {
+                ctx.save();
+                ctx.font = `600 ${hawalaFontSize}px "Noto Naskh Arabic", "Segoe UI", Tahoma, sans-serif`;
+                ctx.fillStyle = '#7A4F00';
+                ctx.direction = 'rtl';
+                ctx.shadowColor = 'transparent';
+                ctx.shadowBlur = 0;
+                ctx.shadowOffsetX = 0;
+                ctx.shadowOffsetY = 0;
+                ctx.fillText(hawalaText, W / 2, curY + 16);
+                ctx.restore();
+            }
+
+            const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.94));
+            return new File([blob], 'sindhi-world-book.jpg', { type: 'image/jpeg' });
+        }
+
+        function getArPublicBaseUrl() {
+            const h = (window.location.hostname || '').toLowerCase();
+            const p = (window.location.protocol || '').toLowerCase();
+            const isLocal = !h || h === 'localhost' || h === '127.0.0.1' || p === 'file:' || p === 'capacitor:' ||
+                (window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+            return isLocal ? 'https://chat.sharifuddin.com/' : (window.location.origin + window.location.pathname);
+        }
+
+        function showArBoxShareFallback(file, shareUrl) {
+            const old = document.getElementById('ar-share-fallback-modal');
+            if (old) old.remove();
+            const imgUrl = file ? URL.createObjectURL(file) : '';
+            const ov = document.createElement('div');
+            ov.id = 'ar-share-fallback-modal';
+            ov.style.cssText = 'position:fixed;inset:0;background:rgba(11,22,44,0.72);z-index:100020;display:flex;align-items:center;justify-content:center;padding:16px;';
+            const box = document.createElement('div');
+            box.style.cssText = 'background:#fff;width:100%;max-width:360px;border-radius:14px;border:1.5px solid #D4AF37;overflow:hidden;text-align:center;padding:14px;';
+            if (imgUrl) {
+                const im = document.createElement('img');
+                im.src = imgUrl;
+                im.style.cssText = 'width:100%;max-height:46vh;object-fit:contain;border-radius:8px;border:1px solid #EAE2D3;margin-bottom:10px;';
+                box.appendChild(im);
+            }
+            const btnRow = document.createElement('div');
+            btnRow.style.cssText = 'display:flex;flex-direction:column;gap:8px;';
+
+            const waBtn = document.createElement('button');
+            waBtn.type = 'button';
+            waBtn.textContent = '💬 Share on WhatsApp';
+            waBtn.style.cssText = 'background:#25D366;color:#fff;border:none;padding:10px;border-radius:8px;font-weight:700;font-size:14px;cursor:pointer;';
+            waBtn.onclick = () => {
+                window.open('https://wa.me/?text=' + encodeURIComponent(shareUrl), '_blank', 'noopener');
+            };
+            btnRow.appendChild(waBtn);
+
+            const cpBtn = document.createElement('button');
+            cpBtn.type = 'button';
+            cpBtn.textContent = '📋 Copy Link';
+            cpBtn.style.cssText = 'background:#14284B;color:#fff;border:none;padding:10px;border-radius:8px;font-weight:700;font-size:14px;cursor:pointer;';
+            cpBtn.onclick = async () => {
+                try {
+                    if (navigator.clipboard && navigator.clipboard.writeText) {
+                        await navigator.clipboard.writeText(shareUrl);
+                    } else {
+                        const ta = document.createElement('textarea');
+                        ta.value = shareUrl;
+                        document.body.appendChild(ta);
+                        ta.select();
+                        document.execCommand('copy');
+                        ta.remove();
+                    }
+                    cpBtn.textContent = '✅ Link Copied!';
+                } catch (e) {}
+            };
+            btnRow.appendChild(cpBtn);
+
+            if (imgUrl) {
+                const dlBtn = document.createElement('button');
+                dlBtn.type = 'button';
+                dlBtn.textContent = '⬇️ Save JPG';
+                dlBtn.style.cssText = 'background:#8B1E24;color:#fff;border:none;padding:10px;border-radius:8px;font-weight:700;font-size:14px;cursor:pointer;';
+                dlBtn.onclick = () => {
+                    const a = document.createElement('a');
+                    a.href = imgUrl;
+                    a.download = 'sindhi-world-book.jpg';
+                    a.click();
+                };
+                btnRow.appendChild(dlBtn);
+            }
+
+            const clsBtn = document.createElement('button');
+            clsBtn.type = 'button';
+            clsBtn.textContent = '✕ Close';
+            clsBtn.style.cssText = 'background:#EAE2D3;color:#14284B;border:none;padding:9px;border-radius:8px;font-weight:700;font-size:13.5px;cursor:pointer;';
+            const closeModal = () => {
+                ov.remove();
+                if (imgUrl) setTimeout(() => URL.revokeObjectURL(imgUrl), 2000);
+            };
+            clsBtn.onclick = closeModal;
+            btnRow.appendChild(clsBtn);
+
+            box.appendChild(btnRow);
+            ov.appendChild(box);
+            ov.addEventListener('click', (ev) => { if (ev.target === ov) closeModal(); });
+            document.body.appendChild(ov);
+        }
+
+        async function shareArBoxAsJpg(el) {
+            const card = el.closest('[id^="post-card-"]');
+            const postId = card ? card.id.replace('post-card-', '') : '';
+            const baseUrl = getArPublicBaseUrl();
+            const shareUrl = postId
+                ? (baseUrl + '?post=' + encodeURIComponent(postId))
+                : baseUrl;
+
+            let file = null;
+            try {
+                file = await renderArBoxToJpgFile(el);
+            } catch (renderErr) {
+                console.log('Arabic box render error:', renderErr);
+            }
+
+            // 1. Native Capacitor Share plugin (APK)
+            const capShare = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Share;
+            if (capShare) {
+                const capFs = window.Capacitor.Plugins.Filesystem;
+                if (capFs && file) {
+                    try {
+                        const b64 = await new Promise((res, rej) => {
+                            const fr = new FileReader();
+                            fr.onload = () => res(String(fr.result || '').split(',')[1] || '');
+                            fr.onerror = rej;
+                            fr.readAsDataURL(file);
+                        });
+                        const saved = await capFs.writeFile({
+                            path: 'sindhi-world-book-' + Date.now() + '.jpg',
+                            data: b64,
+                            directory: 'CACHE'
+                        });
+                        try {
+                            await capShare.share({ title: 'Sindhi World Book', text: shareUrl, files: [saved.uri] });
+                            return;
+                        } catch (e1) {
+                            if (e1 && /cancel|abort/i.test(String(e1.message || e1.name || ''))) return;
+                            await capShare.share({ title: 'Sindhi World Book', text: shareUrl, url: saved.uri });
+                            return;
+                        }
+                    } catch (fsErr) {
+                        if (fsErr && /cancel|abort/i.test(String(fsErr.message || fsErr.name || ''))) return;
+                        console.log('Capacitor file share fallback:', fsErr);
+                    }
+                }
+                try {
+                    await capShare.share({ title: 'Sindhi World Book', text: shareUrl, url: shareUrl });
+                    return;
+                } catch (sErr) {
+                    if (sErr && /cancel|abort/i.test(String(sErr.message || sErr.name || ''))) return;
+                    console.log('Capacitor text share error:', sErr);
+                }
+            }
+
+            // 2. Mobile browser native share menu
+            if (navigator.share) {
+                if (file) {
+                    try {
+                        const dataWithFile = { files: [file], text: shareUrl, url: shareUrl };
+                        if (!navigator.canShare || navigator.canShare({ files: [file] })) {
+                            await navigator.share(dataWithFile);
+                            return;
+                        }
+                    } catch (eFile) {
+                        if (eFile && (eFile.name === 'AbortError' || /cancel/i.test(String(eFile.message || '')))) return;
+                    }
+                }
+                try {
+                    await navigator.share({ title: 'Sindhi World Book', text: shareUrl, url: shareUrl });
+                    return;
+                } catch (eUrl) {
+                    if (eUrl && (eUrl.name === 'AbortError' || /cancel/i.test(String(eUrl.message || '')))) return;
+                }
+            }
+
+            // 3. Fallback (Android APK without Share plugin / Desktop): copy link + open share popup
+            try {
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                    await navigator.clipboard.writeText(shareUrl);
+                }
+            } catch (e) {}
+
+            const isNative = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+            if (isNative) {
+                showArBoxShareFallback(file, shareUrl);
+            } else if (file) {
+                const a = document.createElement('a');
+                a.href = URL.createObjectURL(file);
+                a.download = 'sindhi-world-book.jpg';
+                a.click();
+                setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+            } else {
+                showArBoxShareFallback(null, shareUrl);
+            }
+        }
+
+        let lpTimer = null, sx = 0, sy = 0;
+        const cancelLp = () => { if (lpTimer) { clearTimeout(lpTimer); lpTimer = null; } };
+
+        document.addEventListener('pointerdown', (e) => {
+            const box = e.target.closest && e.target.closest('.post-content .ar-quran');
+            if (!box) return;
+            sx = e.clientX;
+            sy = e.clientY;
+            cancelLp();
+            lpTimer = setTimeout(() => {
+                lpTimer = null;
+                if (navigator.vibrate) { try { navigator.vibrate(25); } catch (ex) {} }
+                shareArBoxAsJpg(box);
+            }, 500);
+        });
+
+        document.addEventListener('pointermove', (e) => {
+            if (lpTimer && (Math.abs(e.clientX - sx) > 10 || Math.abs(e.clientY - sy) > 10)) cancelLp();
+        });
+        ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => document.addEventListener(ev, cancelLp));
+        window.addEventListener('scroll', cancelLp, { passive: true });
+        document.addEventListener('contextmenu', (e) => {
+            if (e.target.closest && e.target.closest('.post-content .ar-quran')) e.preventDefault();
+        });
+    })();
+    </script>
 </body>
 </html>
